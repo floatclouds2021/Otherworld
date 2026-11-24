@@ -2390,3 +2390,43 @@ const recipes = {
 });
 
 export {recipes, get_recipe_xp_value}
+
+// 北境矿脉：矿石熔炼与净化
+;(function(){
+ smelting_recipes.items["熔炼黑铁锭"] = new ItemRecipe({
+ name:"熔炼黑铁锭",recipe_type:"material",
+ materials:[{material_id:"黑铁原矿",count:4},{material_id:"煤炭",count:1}],
+ result:{result_id:"黑铁锭",count:1},
+ success_chance:[0.7,1],recipe_level:[4,10],recipe_skill:"Smelting"});
+ alchemy_recipes.items["净化魔化宝石"] = new ItemRecipe({
+ name:"净化魔化宝石",recipe_type:"material",
+ materials:[{material_id:"魔化宝石",count:2},{material_id:"清心丹",count:1},{material_id:"净化符",count:1}],
+ result:{result_id:"净化灵晶",count:1},
+ success_chance:[1,1],recipe_level:[4,8],recipe_skill:"Alchemy"});
+})();
+
+// 黑铁外甲接入现有锻造部件系统
+;(function(){
+ ["头部外甲","胸部外甲","腿部外甲","脚部外甲"].forEach((slot,i)=>{
+  forging_recipes.components[slot].materials.push({
+    material_id:"黑铁锭",count:[3,4,4,3][i],
+    result_id:["黑铁头盔","黑铁胸甲","黑铁腿甲","黑铁战靴"][i]
+  });
+ });
+})();
+
+// 黑水溪谷材料制符：可重复获取，不影响剧情净化符原有用途
+;(function(){
+    alchemy_recipes.items2["净化符"] = new ItemRecipe({
+        name:"净化符X2",
+        recipe_type:"material",
+        materials:[
+            {material_id:"黑水沉渣",count:3},
+            {material_id:"黑铁原矿",count:1}
+        ],
+        result:{result_id:"净化符",count:2},
+        success_chance:[0.5,1],
+        recipe_level:[1,10],
+        recipe_skill:"Talismans"
+    });
+})();

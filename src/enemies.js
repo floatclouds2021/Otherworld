@@ -10316,4 +10316,29 @@ C3 862'6757'1272          /1395'8386'2445         exp
     });
 })();
 
+
+// 北境黑水矿脉：三个阶段的敌人
+;(function(){
+ enemy_templates["腐化水蜥"] = new Enemy({
+ name:"腐化水蜥",description:"饮下黑水后躁动不安的溪谷水蜥。",
+ xp_value:55000,rank:4900,image:"image/enemy/E9998 (1).png",
+ realm:"<span class=realm_basic><b>纳气境四层</b></span>",
+ size:"medium",tags:["beast"],
+ stats:{health:3100000,attack:430000,agility:85000,attack_speed:0.95,defense:16000},
+ loot_list:[{item_name:"魔化宝石",chance:0.18},{item_name:"黑铁原矿",chance:0.35},{item_name:"黑水沉渣",chance:0.85}]});
+ enemy_templates["失控采矿傀儡"] = new Enemy({
+ name:"失控采矿傀儡",description:"旧矿井中被污染的采矿机偶。",
+ xp_value:80000,rank:5100,image:"image/enemy/E9998 (2).png",
+ realm:"<span class=realm_basic><b>纳气境五层</b></span>",
+ size:"medium",tags:["unanimate"],
+ stats:{health:5200000,attack:510000,agility:65000,attack_speed:0.82,defense:42000},
+ loot_list:[{item_name:"黑铁原矿",chance:0.8},{item_name:"魔化宝石",chance:0.25}]});
+ enemy_templates["蚀脉矿卫"] = new Enemy({
+ name:"蚀脉矿卫",description:"守护矿脉核心的古代矿卫，体内的污染随着核心受损逐渐失控。",
+ xp_value:750000,rank:5400,image:"image/boss/B9998.png",
+ realm:"<span class=realm_basic><b>纳气境六层</b></span>",
+ size:"large",spec:[93],tags:["unanimate"],
+ stats:{health:30000000,attack:850000,agility:145000,attack_speed:1.0,defense:75000},
+ loot_list:[{item_name:"魔化宝石",chance:1},{item_name:"黑铁原矿",chance:1}]});
+})();
 export {Enemy, enemy_templates, enemy_killcount};

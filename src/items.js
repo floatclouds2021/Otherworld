@@ -7874,6 +7874,49 @@ C1·能量核心(还是你啊)
         gem_value: 600,
     });
 
+
+    // 北境黑水矿脉：外甲矿材与可净化的成长宝石
+    item_templates["黑水沉渣"] = new OtherItem({
+        id:"黑水沉渣", name:"黑水沉渣",
+        description:"溪谷中受魔气侵蚀的泥砂，经过制符处理可吸附净化符的杂质。",
+        value:160, image:"image/item/alloy_fragment.png"
+    });
+    item_templates["黑铁原矿"] = new OtherItem({
+        id:"黑铁原矿", name:"黑铁原矿",
+        description:"北境旧矿场的致密原矿。熔炼为黑铁锭，可用于外甲锻造。",
+        value:380, image:"image/item/alloy_fragment.png"
+    });
+    item_templates["黑铁锭"] = new OtherItem({
+        id:"黑铁锭", name:"黑铁锭",
+        description:"由黑铁原矿熔炼而成的坚固金属锭，适合制作外甲。",
+        value:1400, image:"image/item/alloy_fragment.png"
+    });
+    item_templates["魔化宝石"] = new OtherItem({
+        id:"魔化宝石", name:"魔化宝石",
+        description:"矿脉污染凝聚的结晶，不能直接服用；可在炼丹中净化。",
+        value:500, image:"image/item/transparent_crystal.png"
+    });
+    item_templates["净化灵晶"] = new UsableItem({
+        id:"净化灵晶", name:"净化灵晶",
+        description:"以清心丹与净化符清除魔气的晶体。服用后随机增加攻击/防御/敏捷750点或生命37500点，遵循宝石成长软上限。",
+        value:750, image:"image/item/gem43_50k.png",
+        effects:[], gem_value:750
+    });
+
+    // 北境黑铁外甲：与魔犀内甲材料形成互补
+    [
+      ["黑铁头盔","helmet exterior",1550],
+      ["黑铁胸甲","chestplate exterior",2200],
+      ["黑铁腿甲","leg armor exterior",1850],
+      ["黑铁战靴","shoes exterior",1350]
+    ].forEach(([name,type,defense])=>{
+      item_templates[name] = new ArmorComponent({
+        name,description:"由北境黑铁锭锻造的坚固外甲部件。",
+        component_type:type,value:6e6,component_tier:5,
+        full_armor_name:name,set_name:"黑铁",
+        defense_value:defense,stats:{defense:{flat:Math.round(defense*0.18)},agility:{flat:100}}
+      });
+    });
     // --- 阵法相关 ---
     item_templates["阵旗"] = new OtherItem({
         id: "阵旗",

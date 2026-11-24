@@ -275,9 +275,15 @@ const tickrate = 1;
  */
 function getPlayerRegenPerSecond() {
     const flatRegen = character.stats.full.health_regeneration_flat || 0;
-    const percentRegen = (character.stats.full.health_regeneration_percent || 0) / 100;
-    const percentValue = character.stats.full.max_health * percentRegen;
-    return flatRegen + percentValue;
+    const rawPercent = Math.max(0, character.stats.full.health_regeneration_percent || 0);
+    const effectivePercent = rawPercent / (1 + rawPercent / 3);
+    const inCombat = Array.isArray(current_enemies) && current_enemies.some(e => e && e.is_alive);
+    const wound = active_effects["重伤"];
+    const stacks = wound ? Math.min(5, Math.max(1, wound.stacks || 1)) : 0;
+    const woundMult = 1 - 0.12 * stacks;
+    if (active_effects["禁疗"]) return 0;
+    return (flatRegen + character.stats.full.max_health * effectivePercent / 100)
+        * (inCombat ? 0.6 : 1) * woundMult;
 }
 /**
  * 生成斗技场敌人
@@ -2095,6 +2101,7 @@ function textline_special(t_key){
 		else if(t_key === "train_to_habitat"){ train_to_habitat(); }
 		else if(t_key === "habitat_purify"){ habitat_purify(); }
 		else if(t_key === "pet_contract"){ pet_contract(); }
+        else if(t_key.startsWith("pet_mode:")){ set_pet_mode(t_key.substring(9)); }
 		else if(t_key.startsWith("skill_evo:")){
 			// ★ v0.11 技能进化：status / buy_money / buy_kills / reset / add:<节点>
 			const evo_cmd = t_key.substring("skill_evo:".length);
@@ -3068,8 +3075,22 @@ function train_to_habitat(){
         car.connected_locations.push({ location: st, custom_text: "下车（回站台）" });
     }
     if(!hab.connected_locations.some(c => c.location && c.location.name === "地精火车 - 车厢")) {
-        hab.connected_locations = [{ location: car, custom_text: "回车厢" }];
+        hab.connected_locations.push({ location: car, custom_text: "回车厢" });
     }
+    // 保留北境矿洞入口，避免旧剧情覆盖整个出口数组
+    ensure_blackwater_entrance();
+}
+
+/** 修复老存档：契约成立后，确保黑水溪谷在栖息地出口列表中。 */
+function ensure_blackwater_entrance(){
+    const hab = locations["魔犀栖息地"];
+    const valley = locations["黑水溪谷"];
+    if(!hab || !valley || !global_flags.pet_contract) return;
+    if(!Array.isArray(hab.connected_locations)) hab.connected_locations = [];
+    if(!hab.connected_locations.some(c => c.location === valley)) {
+        hab.connected_locations.push({location: valley, custom_text:"沿黑水向北（黑水溪谷）"});
+    }
+    // v0.4: 仅补充出口引用，不强制解锁地图。解锁权由对话及清图奖励控制。
 }
 
 /** 净化：消耗一张净化符；战斗图保留，玩家可以继续刷材料 */
@@ -3084,15 +3105,33 @@ function habitat_purify(){
 /** 契约灵宠：攻击/防御 +5%、生命上限 +10%（跟存档走） */
 function apply_pet_bonus(){
     if(!global_flags.pet_contract) return;
+    const mode = global_flags.pet_mode || "guard";
     character.stats.multiplier.pet = {
-        attack_power: 1.05,
-        defense: 1.05,
+        attack_power: 1.05 * (mode === "charge" ? 1.03 : 1),
+        defense: 1.05 * (mode === "guard" ? 1.05 : 1),
         max_health: 1.10,
     };
+    if(dialogues["灵宠契约"]) dialogues["灵宠契约"].is_unlocked = true;
+    ensure_blackwater_entrance();
     // 老档补：已经契约过但系统词条还没解锁
     const line = dialogues["查看系统词条"]?.textlines?.["契约灵宠"];
     if(line && !line.is_unlocked) line.is_unlocked = true;
     update_character_stats();
+}
+
+let pet_cleanse_ticks = 0;
+function in_game_pet_cleanse_tick(){
+    pet_cleanse_ticks += 1;
+    if(pet_cleanse_ticks < 30) return false;
+    pet_cleanse_ticks = 0;
+    return true;
+}
+
+function set_pet_mode(mode){
+    if(!global_flags.pet_contract || !["guard","charge","cleanse"].includes(mode)) return;
+    global_flags.pet_mode = mode;
+    apply_pet_bonus();
+    log_message("魔犀牛王切换辅助策略：" + ({guard:"守护",charge:"冲锋",cleanse:"净化"}[mode]), "activity_unlocked");
 }
 
 function pet_contract(){
@@ -4087,11 +4126,23 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
     }//生命限制
     if(attacker.spec.includes(92) && attacker.stats.health <= attacker.stats.max_health * 0.5)
     {
-        E_atk_mul_f *= 1.5;   // 半血狂暴
+        E_atk_mul_f *= 1.5;
         spec_hint += '[狂暴]';
     }
+    // 独立特技 93：蚀脉异变
+    if(attacker.spec.includes(93)) {
+        const hpRatio = attacker.stats.health / attacker.stats.max_health;
+        if(hpRatio <= 0.25) {
+            E_atk_mul_f *= 1.85;
+            spec_hint += '[蚀脉·污染爆发Ⅲ]';
+        } else if(hpRatio <= 0.5) {
+            E_atk_mul_f *= 1.5;
+            spec_hint += '[蚀脉·狂暴Ⅱ]';
+        } else {
+            spec_hint += '[蚀脉·守卫Ⅰ]';
+        }
+    }
 
-    
     if(active_effects["硬化 C6"]!=undefined){
         if(attacker.stats.attack > attacker.stats.defense){
             E_atk_mul_f *= 0.5 * attacker.stats.defense / attacker.stats.attack + 0.5;
@@ -9467,16 +9518,29 @@ function update() {
         });
         update_displayed_effect_durations();
         update_displayed_effects();
-		//health regen
+        // ===== 生命恢复平衡 v1：轮回技能与存档属性不变 =====
         const regen_sealed = active_effects["禁疗"] != undefined;
-        // ★ v0.12 重伤：按层数削弱恢复量（最多 5 层 → -35%，最低保留 65%）
         const wound_eff = active_effects["重伤"];
-        const wound_mult = wound_eff ? Math.max(0.65, 1 - 0.07 * (wound_eff.stacks || 1)) : 1;
-        if(!regen_sealed && character.stats.full.health_regeneration_flat) {
-            character.stats.full.health += character.stats.full.health_regeneration_flat * wound_mult;
+        // 契约灵宠：净化之角，每30个基础tick清除一层重伤
+        if(global_flags.pet_contract && global_flags.pet_mode === "cleanse"
+            && wound_eff && in_game_pet_cleanse_tick() ) {
+            wound_eff.stacks = Math.max(0, (wound_eff.stacks || 1) - 1);
+            if(wound_eff.stacks === 0) delete active_effects["重伤"];
         }
-        if(!regen_sealed && character.stats.full.health_regeneration_percent) {
-            character.stats.full.health += character.stats.full.max_health * character.stats.full.health_regeneration_percent/100 * wound_mult;
+        const current_wound = active_effects["重伤"];
+        const wound_stacks = current_wound
+            ? Math.min(5, Math.max(1, current_wound.stacks || 1)) : 0;
+        const wound_mult = 1 - 0.12 * wound_stacks;
+        const in_combat = Array.isArray(current_enemies) &&
+            current_enemies.some(e => e && e.is_alive);
+        const combat_regen_mult = in_combat ? 0.6 : 1;
+        const flat_regen = character.stats.full.health_regeneration_flat || 0;
+        const raw_percent = Math.max(0, character.stats.full.health_regeneration_percent || 0);
+        const effective_percent = raw_percent / (1 + raw_percent / 3);
+        const percent_regen = character.stats.full.max_health * effective_percent / 100;
+        if (!regen_sealed) {
+            character.stats.full.health +=
+                (flat_regen + percent_regen) * combat_regen_mult * wound_mult;
         }
         // ★ 毒液伤害：独立计算，不受生命恢复的倍率影响
         if(character.stats.environment_toxic_damage && character.stats.environment_toxic_damage > 0) {

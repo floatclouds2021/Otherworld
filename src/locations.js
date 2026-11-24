@@ -1223,7 +1223,7 @@ function get_location_type_penalty(type, stage, stat) {
 		connected_locations: [{ location: locations["地精火车 - 车厢"], custom_text: "回车厢" }],
 		description: "火车停靠点往北的一片荒坡。草被踩得东倒西歪，地上到处是深坑和断树——这里是犀牛群平时待的地方。",
 		bgm: 3,
-		dialogues: ["魔犀栖息地"],
+		dialogues: ["魔犀栖息地","灵宠契约"],
 		is_unlocked: false,
 		name: "魔犀栖息地",
 	});
@@ -7194,6 +7194,79 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
             arena_location.connected_locations.push({location: zone});
         }
     })();
+
+// v0.3 黑水矿脉：必须创建真实的 Location/Combat_zone 对象。
+// 不能仅在 main.js 中对不存在的 locations["黑水溪谷"] 执行解锁。
+;(function(){
+    locations["黑水溪谷"] = new Location({
+        name:"黑水溪谷",
+        description:"黑色溪水沿着山谷蜿蜒流下。水边有腐化水蜥出没，溪底沉积着可用于制符的黑水沉渣。",
+        bgm:3, is_unlocked:false,
+        connected_locations:[{location:locations["魔犀栖息地"],custom_text:"返回魔犀栖息地"}],
+        dialogues:["黑水矿脉"]
+    });
+    locations["黑水溪谷 - 污染兽群"] = new Combat_zone({
+        name:"黑水溪谷 - 污染兽群",
+        description:"沿着黑水溪岸清理腐化水蜥，搜集黑水沉渣、黑铁原矿和魔化宝石。",
+        enemy_count:6,enemies_list:["腐化水蜥"],enemy_group_size:[1,2],
+        is_unlocked:false,rank:4900,bgm:3,
+        parent_location:locations["黑水溪谷"],
+        first_reward:{xp:150000},
+        repeatable_reward:{flags:["blackwater_bank_cleared"],textlines:[{dialogue:"黑水矿脉",lines:["溪水"]}]}
+    });
+    locations["黑水溪谷"].connected_locations.push({
+        location:locations["黑水溪谷 - 污染兽群"],custom_text:"清理溪岸"
+    });
+    locations["北境废弃矿场"] = new Location({
+        name:"北境废弃矿场",
+        description:"黑水上游的旧矿井，采矿傀儡在黑暗中游荡。矿道深处有一处异常的魔气源头。",
+        bgm:3,is_unlocked:false,
+        connected_locations:[{location:locations["黑水溪谷"],custom_text:"返回黑水溪谷"}],
+        dialogues:["黑水矿脉"]
+    });
+    locations["黑水溪谷"].connected_locations.push({
+        location:locations["北境废弃矿场"],custom_text:"沿溪谷进入废弃矿井"
+    });
+    locations["北境废弃矿场 - 旧矿井"] = new Combat_zone({
+        name:"北境废弃矿场 - 旧矿井",
+        description:"清理失控采矿傀儡，获取黑铁原矿。",
+        enemy_count:6,enemies_list:["失控采矿傀儡"],enemy_group_size:[1,2],
+        is_unlocked:false,rank:5100,bgm:3,
+        parent_location:locations["北境废弃矿场"],
+        first_reward:{xp:200000},
+        repeatable_reward:{flags:["blackwater_mine_cleared"],textlines:[{dialogue:"黑水矿脉",lines:["核心"]}]}
+    });
+    locations["北境废弃矿场"].connected_locations.push({
+        location:locations["北境废弃矿场 - 旧矿井"],custom_text:"清理旧矿道"
+    });
+    locations["矿脉核心"] = new Location({
+        name:"矿脉核心",
+        description:"矿井最深处的古代矿脉核心。蚀脉矿卫仍在守护已被魔气污染的法阵。",
+        bgm:3,is_unlocked:false,
+        connected_locations:[{location:locations["北境废弃矿场"],custom_text:"返回废弃矿井"}],
+        dialogues:["黑水矿脉"]
+    });
+    locations["北境废弃矿场"].connected_locations.push({
+        location:locations["矿脉核心"],custom_text:"深入矿脉核心"
+    });
+    locations["矿脉核心 - 蚀脉矿卫"] = new Challenge_zone({
+        name:"矿脉核心 - 蚀脉矿卫",
+        description:"蚀脉矿卫挡住了法阵，核心将在半血及四分之一血量时逐步异变。",
+        enemy_count:1,enemies_list:["蚀脉矿卫"],enemy_group_size:[1,1],
+        is_unlocked:false,is_challenge:true,rank:5400,bgm:3,
+        parent_location:locations["矿脉核心"],
+        first_reward:{xp:750000},
+        repeatable_reward:{flags:["blackwater_guard_defeated"],textlines:[{dialogue:"黑水矿脉",lines:["法阵"]}]}
+    });
+    locations["矿脉核心"].connected_locations.push({
+        location:locations["矿脉核心 - 蚀脉矿卫"],custom_text:"挑战蚀脉矿卫"
+    });
+    // 这里也建立静态连线：旧存档读入后只需补 is_unlocked。
+    locations["魔犀栖息地"].connected_locations.push({
+        location:locations["黑水溪谷"],custom_text:"沿黑水向北（黑水溪谷）"
+    });
+})();
+
 //add actions
 
 export {locations, location_types, get_location_type_penalty};

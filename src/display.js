@@ -4067,6 +4067,7 @@ for (let _i = 0; _i < spec_stat.length; _i++) {
 spec_stat[90] = [90, "冲锋", "#e07b39", "硬角压低，整个身子撞过来。<br>每隔<span style='color:#87CEFA'>5回合</span>，额外发动一次<span style='color:#87CEFA'>1.6倍</span>攻击力的冲撞。"];
 spec_stat[91] = [91, "硬甲", "#9a8f7a", "厚得像铁板的外皮。<br>受到的伤害<span style='color:#87CEFA'>减少10%</span>。"];
 spec_stat[92] = [92, "半血狂暴", "#ff4d4d", "被逼到绝境时的暴怒。<br>生命低于<span style='color:#87CEFA'>50%</span>后，造成的伤害<span style='color:#87CEFA'>提高50%</span>。"];
+spec_stat[93] = [93, "蚀脉异变", "#d78bea", "矿卫体内的污染随生命流逝逐步释放。<br>Ⅰ · 守卫：生命高于50%，攻击倍率100%。<br>Ⅱ · 狂暴：生命不高于50%，攻击倍率150%。<br>Ⅲ · 污染爆发：生命不高于25%，攻击倍率185%。<br>各阶段倍率相互替代，不重复叠乘。"];
 //超过25倍倍率的攻击暂时视为必中！
 function format_perc(perc){
     if(perc < 10) return format_number(100*perc) + '%';
@@ -4101,12 +4102,12 @@ function create_new_bestiary_entry(enemy_name) {
 
     bestiary_entry_divs[enemy_name].appendChild(name_div);
     bestiary_entry_divs[enemy_name].appendChild(kill_counter);
-    bestiary_entry_divs[enemy_name].setAttribute("data-bestiary", -1*enemy.rank);
+    bestiary_entry_divs[enemy_name].setAttribute("data-bestiary", northern_bestiary_enemies.has(enemy_name) ? -(2400 + 99 * enemy.rank / (1000 + enemy.rank)) : -1*enemy.rank);
     bestiary_entry_divs[enemy_name].classList.add("bestiary_entry_div");
     bestiary_list.appendChild(bestiary_entry_divs[enemy_name]);
 
     //sorts bestiary_list div by enemy rank
-    [...bestiary_list.children].sort((a,b)=>parseInt(a.getAttribute("data-bestiary")) - parseInt(b.getAttribute("data-bestiary")))
+    [...bestiary_list.children].sort((a,b)=>parseFloat(a.getAttribute("data-bestiary")) - parseFloat(b.getAttribute("data-bestiary")))
                                 .forEach(node=>bestiary_list.appendChild(node));
 }
 
@@ -4318,10 +4319,10 @@ function add_bestiary_lines(zone)
     //zone 11-> 1-1，rank作为1200处理
     //sorts bestiary_list div by enemy rank
     bestiary_entry_divs[zone] = document.createElement("div");
-    let ZoneNameMap = {10:"训练场",11:"未知平原",12:"城外墓园",21: "矿山",22: "邪恶沼泽",23:"演武楼"};//显示名
-    let ZoneTpMap = {10:"训练场",11:"未知平原",12:"城外墓园",21: "矿山",22: "邪恶沼泽",23:"演武楼"};//TP地点名
+    let ZoneNameMap = {10:"训练场",11:"未知平原",12:"城外墓园",21: "矿山",22: "邪恶沼泽",23:"演武楼",24:"北境"};//显示名
+    let ZoneTpMap = {10:"训练场",11:"未知平原",12:"城外墓园",21: "矿山",22: "邪恶沼泽",23:"演武楼",24:"魔犀栖息地"};//TP地点名
     const name_div = document.createElement("div");
-    name_div.innerHTML = `<b><div  onclick="change_location('${ZoneTpMap[zone]}')">【${ZoneNameMap[zone]}】</div></b>`;
+    name_div.innerHTML = zone === 24 ? `<b>【${ZoneNameMap[zone]}】</b>` : `<b><div  onclick="change_location('${ZoneTpMap[zone]}')">【${ZoneNameMap[zone]}】</div></b>`;
     name_div.classList.add("bestiary_entry_name");
 
     const kill_counter = document.createElement("div");
@@ -4337,7 +4338,7 @@ function add_bestiary_lines(zone)
     bestiary_entry_divs[zone].setAttribute("data-bestiary", -100*(zone+1));
     bestiary_entry_divs[zone].classList.add("bestiary_entry_div");
     bestiary_list.appendChild(bestiary_entry_divs[zone]);
-    [...bestiary_list.children].sort((a,b)=>parseInt(a.getAttribute("data-bestiary")) - parseInt(b.getAttribute("data-bestiary")))
+    [...bestiary_list.children].sort((a,b)=>parseFloat(a.getAttribute("data-bestiary")) - parseFloat(b.getAttribute("data-bestiary")))
                                 .forEach(node=>bestiary_list.appendChild(node));
 }
 
@@ -4359,8 +4360,14 @@ function clear_bestiary() {
     });
 }
 
+// 北境怪物手册分组：血纹篇新增敌人时继续登记于此。
+const northern_bestiary_enemies = new Set([
+    "魔化硬角犀牛", "魔犀牛王", "腐化水蜥", "失控采矿傀儡", "蚀脉矿卫"
+]);
+
 function add_bestiary_zones(enemy_name)
 {
+    if(northern_bestiary_enemies.has(enemy_name)) add_bestiary_lines(24);
     if(enemy_name == "毛茸茸") add_bestiary_lines(11);
     if(enemy_name == "纳家待从") add_bestiary_lines(12);
     if(enemy_name == "腐蚀质石精") add_bestiary_lines(13);

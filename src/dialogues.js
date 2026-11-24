@@ -5378,6 +5378,60 @@ class Textline {
             }),
         },
     });
+
+    // 北境篇：三个阶段与契约灵宠策略
+    dialogues["黑水矿脉"] = new Dialogue({
+        name:"黑水矿脉",is_unlocked:false,starting_text:"调查黑水",ending_text:"离开",
+        textlines:{
+            "溪水":new Textline({
+                name:"（让魔犀牛王带路）",is_unlocked:true,
+                text:"洛恩沿溪走了几步，发现岸边的黑色细砂。<br>犀牛王用半截断角拨开乱石，露出一段埋在泥里的旧铁轨。<br>「不是兽群惹的祸，」洛恩说，「是上游有人把脏东西倒进水里。」<br>你示意犀牛王先别冲动——它刚从魔气中获救，你不愿让它再冒险。",
+                unlocks:{locations:["黑水溪谷 - 污染兽群"]},
+                locks_lines:["溪水"]
+            }),
+            "矿工":new Textline({
+                name:"（救下受伤矿工）",is_unlocked:false,
+                text:"水蜥退去后，你们在石缝里找到一名矿工。<br>他断断续续地说，旧矿井里的采矿傀儡突然失控，黑水从最深处的晶核泵房涌出。<br>洛恩扶起矿工。犀牛王低头闻了闻矿工的伤口，轻轻用角碰了碰你的袖子。<br>「它认得这种污染，」洛恩说，「这次我们能救下更多人。」",
+                unlocks:{locations:["北境废弃矿场","北境废弃矿场 - 旧矿井"],
+                    textlines:[{dialogue:"黑水矿脉",lines:["矿图"]}]},
+                locks_lines:["矿工"]
+            }),
+            "矿图":new Textline({
+                name:"（研究旧矿图）",is_unlocked:false,
+                text:"矿工交出一张沾着煤灰的旧图。外层矿道出产黑铁原矿，适合熔炼外甲材料。<br>晶体却不能直接服用——必须先以清心丹和净化符净化。<br>洛恩提醒你：别把矿洞里的东西直接吃下去。",
+                locks_lines:["矿图"]
+            }),
+            "核心":new Textline({
+                name:"（进入污染核心）",is_unlocked:false,
+                text:"最后一具傀儡倒下，旧矿道尽头露出一个被封住的石门。<br>犀牛王顶住石门，断角上浮起一层淡金色的净化光。你顺势撬开机关。<br>门后，一座古代矿卫正在污染法阵前徘徊。<br>「它也被控制了。」洛恩低声说，「先停下它，再处理法阵。」",
+                unlocks:{locations:["矿脉核心","矿脉核心 - 蚀脉矿卫"]},
+                locks_lines:["核心"]
+            }),
+            "法阵":new Textline({
+                name:"（调查矿卫身后的法阵）",is_unlocked:false,
+                text:"矿卫终于停下。犀牛王走到晶核旁，轻轻顶住你伸出的手。<br>你用净化符封住了溢出的黑水，矿脉里的低语渐渐平息。<br>洛恩从法阵底部刮出一道暗红刻痕：它与此前邪教留下的血纹极为相似。<br>「这不是事故，」他说，「有人故意让整条河变成了试验场。」<br><span style='color:gold'>—— 北境篇·黑水矿脉 完 ——</span>",
+                //unlocks:{flags:["blackwater_story_complete"]},locks_lines:["法阵"]
+            })
+        }
+    });
+    dialogues["灵宠契约"] = new Dialogue({
+        name:"灵宠契约",is_unlocked:false,starting_text:"查看魔犀牛王",ending_text:"关闭",
+        textlines:{
+            "介绍":new Textline({name:"（查看契约状态）",
+                text:"魔犀牛王因你的净化而自愿缔结契约。<br>原有属性加成保持：攻击/防御+5%，最大生命+10%。<br>可以选择一项辅助策略，随时切换。",
+            }),
+            "守护":new Textline({name:"策略：犀王守护",
+                text:"魔犀牛王挡在你身前。守护策略：额外防御+5%。",
+                unlocks:{spec:"pet_mode:guard"}}),
+            "冲锋":new Textline({name:"策略：破岩冲锋",
+                text:"魔犀牛王蓄势待发。冲锋策略：额外攻击+3%。",
+                unlocks:{spec:"pet_mode:charge"}}),
+            "净化":new Textline({name:"策略：净化之角",
+                text:"犀牛王用恢复净化光泽的断角触碰你。净化策略：每30秒尝试削减一层重伤。",
+                unlocks:{spec:"pet_mode:cleanse"}})
+        }
+    });
+
     dialogues["技能进化"] = new Dialogue({
         name: "技能进化",
         is_unlocked: false,
