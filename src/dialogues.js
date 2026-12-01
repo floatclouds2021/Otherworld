@@ -1166,6 +1166,13 @@ class Textline {
 	dialogues["拿起二级丹方"] = new Dialogue({
         name: "拿起二级丹方",
 		textlines: {
+            "重新考核": new Textline({
+                name: "重新考核（失败后补领药材）",
+                is_unlocked: true,
+                text: "",
+                unlocks: {spec:"exam2_retry"},
+                // 不锁定按钮：按徽章、等级、现有材料进行判断。
+            }),
 			"拿起二级丹方": new Textline({
                 name: "阅读丹方并取用材料",
 				is_unlocked: true,
@@ -1182,6 +1189,11 @@ class Textline {
             }),
         }
     });
+
+    // 二级徽章到手以后不再显示补考选项。
+    dialogues["拿起二级丹方"].textlines["重新考核"].getDynamicVisibility = () =>
+        (character.inventory['{"id":"二级炼丹师徽章"}']?.count || 0) < 1 &&
+        !!dialogues["拿起二级丹方"].textlines["拿起二级丹方"].is_finished;
 
 	dialogues["信箱"] = new Dialogue({
         name: "信箱",
@@ -5374,6 +5386,7 @@ class Textline {
                       "犀牛王在你身边打了个响鼻，朝北边抬了抬头。<br>"+
                       "<br><span style='color:gold'>—— 批次② · 终 ——</span><br>"+
                       "<span style='color:#888'>（下一段：水上游的污染源）</span>",
+                unlocks: {locations: ["黑水溪谷"]},
                 locks_lines: ["上游"],
             }),
         },

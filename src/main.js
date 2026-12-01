@@ -1655,12 +1655,50 @@ function textline_special(t_key){
 					locations["二级炼丹考核"].is_finished = true;
 					dialogues["与林大师对话"].textlines["二级考核"].is_unlocked = false;
 					dialogues["与林大师对话"].textlines["二级通过"].is_unlocked = true;
-					// 炼丹大会请柬：30 天后送到住宅信箱
-					inf_combat.ALCHEMY_MEET_DAY = current_game_time.day_count + 30;
+					// 炼丹大会请柬：二级考核通过当天就投递至住宅信箱（仍需主动查看）
+					inf_combat.ALCHEMY_MEET_DAY = current_game_time.day_count;
 				}
 			}
 		}
-		else if(t_key == "alchemy_letter"){
+		else if(t_key == "exam2_retry"){
+            // 二级考核失败后的补考：只补齐到原本的三份药材，不重复赠送完整份数。
+            const badge1 = character.inventory['{"id":"一级炼丹师徽章"}']?.count || 0;
+            const badge2 = character.inventory['{"id":"二级炼丹师徽章"}']?.count || 0;
+            const level = skills["Alchemy"]?.current_level || 0;
+            const first_taken = !!dialogues["拿起二级丹方"]?.textlines?.["拿起二级丹方"]?.is_finished;
+            if(badge2 > 0){
+                displayed_text += "你已经是二级炼丹师，不需要再参加这场考核。<br>";
+            } else if(badge1 < 1){
+                displayed_text += "请先获得【一级炼丹师徽章】，再申请二级补考。<br>";
+            } else if(!first_taken){
+                displayed_text += "案上的首次考核材料还没领取，先阅读二级丹方并取用材料。<br>";
+            } else if((character.inventory['{"id":"凝元丹"}']?.count || 0) > 0){
+                displayed_text += "你已经有【凝元丹】了！先向监考人提交考核丹药，不必再领材料。<br>";
+            } else if(level < 15){
+                displayed_text += `你当前炼丹还不熟练（炼丹等级 ${level}）。<br>`;
+                displayed_text += "先去练习一下，考核通过率会更高。【建议炼丹等级15～20】<br>";
+            } else {
+                const required = [
+                    {name:"凝元草",count:6,per:2},
+                    {name:"雪参",count:3,per:1},
+                    {name:"大力参",count:3,per:1},
+                ];
+                const have = name => character.inventory[`{"id":"${name}"}`]?.count || 0;
+                if(required.every(r => have(r.name) >= r.per)){
+                    displayed_text += "你身上的材料还够炼制至少一枚【凝元丹】，先试着炼制，别浪费考核药材。<br>";
+                } else {
+                    const to_add = required.map(r => ({name:r.name,count:Math.max(0,r.count-have(r.name))}))
+                                           .filter(r => r.count > 0);
+                    if(to_add.length){
+                        add_to_character_inventory(to_add.map(r => ({item:getItem(item_templates[r.name]),count:r.count})));
+                        log_message("丹盟为二级补考补齐了三份凝元丹所需药材。", "location_reward");
+                        displayed_text += "林大师重新配给你考核药材，背包材料补齐至三份【凝元丹】的用量。<br>";
+                        displayed_text += "（只有剩余材料不足以再炼一枚时才能补领；不会重复赠送已持有的部分。）<br>";
+                    }
+                }
+            }
+        }
+        else if(t_key == "alchemy_letter"){
 			if(global_flags.alchemy_letter_sent){
 				displayed_text += `信箱里已经空了。<br>`;
 			} else if(!inf_combat.ALCHEMY_MEET_DAY){
@@ -1668,7 +1706,7 @@ function textline_special(t_key){
 			} else {
 				const left = inf_combat.ALCHEMY_MEET_DAY - current_game_time.day_count;
 				if(left > 0){
-					displayed_text += `信箱里还没有新东西。<br><span style="color:#888">（离炼丹大会还有 ${left} 天）</span><br>`;
+					displayed_text += `信箱里还没有新东西。<br><span style="color:#888">（离请柬送达还有 ${left} 天）</span><br>`;
 				} else {
 					global_flags.alchemy_letter_sent = true;
 					add_to_character_inventory([{ item: getItem(item_templates["炼丹大会邀请函"]), count: 1 }]);
@@ -3280,13 +3318,13 @@ function repeat_turnin(spec){
 function quest_hint_text(){
     const d = dialogues["炼丹大会事务"];
     const done = (k) => !!(d && d.textlines[k] && d.textlines[k].is_finished);
-    const doneIn = (dlg, k) => !!(dialogues[dlg] && dialogues[dlg].textlines[k] && dialogues[dlg].textlines[k].is_finished);
+    const doneIn = (dlg, k) => !!(dialogues[dlg]?.textlines?.[k]?.is_finished);
+    const readyIn = (dlg, k) => !!(dialogues[dlg]?.textlines?.[k]?.is_unlocked);
     const inv = (id) => character.inventory[`{"id":"${id}"}`]?.count || 0;
     const hint = (s) => `<br>${s}<br>`;
-    // 石记杂货开店之后，顺手带一句副线提示
     const side = global_flags.shop_opened ? "（顺路：主城街角的【石记杂货】开张了，石猛在等你。）<br>" : "";
 
-    // ===== 序章：初到主城 =====
+    // ===== 初到主城 =====
     if(!locations["主城"].is_unlocked){
         return hint("先从【未知平原】出去，经【乡村小镇】的驿站去【主城】。");
     }
@@ -3297,104 +3335,175 @@ function quest_hint_text(){
         return hint("去【中心广场】找招生人员，把报名流程走完；想先看看白骨，就去【城外墓园】。");
     }
 
-    // ===== 初到战斗学院 =====
+    // ===== 学院：欢迎 / 部门参观 / 周远航 / 演武楼 / 校长 =====
+    if(!doneIn("与赵主任对话", "欢迎") && inv("战斗学院徽章") < 1){
+        return hint("初到【战斗学院】，先找赵主任领取学院地图，再去各部门转转：炼器楼、炼丹楼、阵法楼、符篆楼、影部、图书馆和任务阁。");
+    }
+    if(!doneIn("与周远航对话", "见面礼") && inv("战斗学院徽章") < 1){
+        return hint("先熟悉学院各部门；记得去【炼器楼】找学长【周远航】，领取见面礼，了解学院武器和切磋。");
+    }
+    if(!locations["演武楼"]?.is_unlocked && !global_flags.arena_champion &&
+       !global_flags.arena_32_done && !doneIn("做好准备，参加新生校内赛", "前往参加")){
+        return hint("回【炼器楼】问周远航【战斗场地】在哪里，解锁【演武楼】。演武楼先可切磋，新生赛还没开始。");
+    }
     if(inv("战斗学院徽章") < 1){
-        if(!doneIn("与周远航对话", "见面礼")){
-            return hint("先去【炼器楼】找【周远航】拿见面礼（武器兑换券 + 魔力抵消器），然后再去【与校长对话】。");
-        }
-        return hint("去【与校长对话】找校长——他会给你学院徽章、聚气丹和贡献点。");
+        return hint("各部门转过了，接着在【战斗学院】找校长，领取学院徽章、聚气丹和贡献点。");
     }
 
-    // ===== 任务阁 =====
-    if(!doneIn("任务阁学姐", "接取任务")){
-        return hint("去【任务阁】找学姐接任务：邪恶沼泽的魔物、矿山的采集，接哪个都行。");
-    }
-
-    // ===== 新生校内赛 =====
+    // ===== 开学典礼 → 完成矿山/沼泽任务 → 住宅报名 → 校内赛 =====
+    const arenaProgress = !!(global_flags.arena_32_done || global_flags.arena_16_done ||
+                            global_flags.arena_8_done || global_flags.arena_4_done ||
+                            doneIn("做好准备，参加新生校内赛", "前往参加"));
     if(!global_flags.arena_champion){
-        if(!doneIn("开学典礼", "校长发言")){
-            return hint("回【你的住宅】点【度过时间，等待开学典礼开始】，等开学典礼，然后去【演武楼】参加新生校内赛。");
+        if(!arenaProgress){
+            if(!doneIn("开学典礼", "校长发言")){
+                return !doneIn("度过时间，等待开学典礼开始", "时间流逝中")
+                    ? hint("先回【你的住宅】点【度过时间，等待开学典礼开始】，等典礼开始后到【战斗学院】参加开学典礼。")
+                    : hint("开学典礼时间已经到了，回【战斗学院】听【校长发言】。新生赛之后才会开放。");
+            }
+            if(!doneIn("任务阁学姐", "接取任务")){
+                return hint("开学典礼结束后，去【任务阁】找学姐，接取【矿山】或【邪恶沼泽】的委托，完成其中一个再参加新生赛。");
+            }
+            const swampDone = doneIn("任务阁学姐", "提交邪恶沼泽任务");
+            const mineDone = doneIn("任务阁学姐", "提交矿山任务");
+            if(!swampDone && !mineDone){
+                const swampTaken = doneIn("任务阁学姐", "邪恶沼泽任务");
+                const mineTaken = doneIn("任务阁学姐", "矿山任务");
+                if(!swampTaken && !mineTaken){
+                    return hint("去【任务阁】正式接取一个委托：【矿山】击败石精霸主并交50铁锭，或者【邪恶沼泽】击败魔鬼藤母体。");
+                }
+                if(swampTaken && !mineTaken){
+                    return hint("完成【邪恶沼泽】委托：击败【魔鬼藤母体[BOSS]】后回【任务阁】提交；完成任务后才能准备新生赛。");
+                }
+                if(mineTaken && !swampTaken){
+                    return hint("完成【矿山】委托：击败【石精霸主[BOSS]】，备齐【铁锭×50】，再回【任务阁】提交。");
+                }
+                return hint("【矿山】与【邪恶沼泽】任务已接取，先完成任意一个并回【任务阁】提交；完成后再准备新生赛。");
+            }
+            if(!readyIn("做好准备，参加新生校内赛", "前往参加")){
+                return hint("委托已完成！再找【任务阁学姐】点一次【复命】，之后回住宅准备新生赛。");
+            }
+            return hint("开学典礼和委托都已完成。回【你的住宅】，点【做好准备，参加新生校内赛】等待开赛并报名，然后去【演武楼】打32强。");
         }
-        if(!global_flags.arena_32_done){
-            return hint("去【演武楼】找【新生校内赛助手】，从 32 强开始打。");
-        }
-        if(!global_flags.arena_16_done) return hint("校内赛下一场：16 强，对手是快剑沈青云（演武楼）。");
-        if(!global_flags.arena_8_done) return hint("校内赛下一场：8 强，对手是灵巧白小婉（演武楼）。");
-        if(!global_flags.arena_4_done) return hint("校内赛下一场：4 强，对手是秘法陆行舟（演武楼）。");
+        if(!global_flags.arena_32_done) return hint("新生赛已经报名，去【演武楼】找【新生校内赛助手】，开始32强比赛。");
+        if(!global_flags.arena_16_done) return hint("校内赛下一场：16强，对手是快剑沈青云（演武楼）。");
+        if(!global_flags.arena_8_done) return hint("校内赛下一场：8强，对手是灵巧白小婉（演武楼）。");
+        if(!global_flags.arena_4_done) return hint("校内赛下一场：4强，对手是秘法陆行舟（演武楼）。");
         return hint("校内赛下一场：决赛，对手是天才顾寒山（演武楼）。");
     }
 
-    // ===== 影部 · 精灵求援 =====
+    // ===== 影部 · 精灵求援 / 残图 =====
     if(!doneIn("与影部导师对话", "精灵求援")){
         return hint("去【影部】找导师——精灵一族派人来求援了，指名要学院帮忙。");
     }
-
-    // ===== 沼泽：找精灵踪迹 =====
     if(!doneIn("与影部导师对话", "汇报情况")){
         return hint("去【邪恶沼泽】找精灵的踪迹：沿着沼泽往里搜，找到线索后回学院向影部导师复命。" + side);
     }
-
-    // ===== 残图 =====
     if(!doneIn("与校长对话", "残图请教")){
         return hint("把在沼泽拿到的残图带去给【校长】看看。");
     }
 
-    // ===== 炼丹大会这条线：从丹盟考核开始 =====
+    // ===== 丹盟：考核 / 请柬 / 联合商议 / 大会 =====
     if(inv("二级炼丹师徽章") < 1){
         if(inv("一级炼丹师徽章") < 1){
             return hint("先去【丹盟】把一级炼丹师考下来——丹炼好了再报名。");
         }
-        return hint("二级考核在【丹盟】：带上【一级炼丹师徽章】和一枚【凝元丹】，找林大师报名。");
+        const level = skills["Alchemy"]?.current_level || 0;
+        return hint(level < 15
+            ? `二级考核在【丹盟】找林大师报名。当前炼丹等级${level}，建议先练到15～20级；若失败，可到考场点【重新考核】补领材料。`
+            : "二级考核在【丹盟】找林大师报名：阅读凝元丹方、炼制【凝元丹】并提交；失败可在考场点【重新考核】补领材料。");
     }
-    if(!inf_combat.ALCHEMY_MEET_DAY){
-        return hint("二级徽章到手了。回【战斗学院】找林大师问问炼丹大会的事。");
+    if(inf_combat.ALCHEMY_MEET_DAY == null){
+        return hint("二级徽章到手了。去【丹盟】找林大师问问炼丹大会的事。");
     }
     if(!global_flags.alchemy_letter_sent){
         const left = inf_combat.ALCHEMY_MEET_DAY - current_game_time.day_count;
         return hint(left > 0
-            ? `离大会还有 ${left} 天。到日子了，去【你的住宅】翻信箱。`
-            : "请柬该到了——去【你的住宅】翻信箱。");
+            ? `请柬还有${left}天送到【你的住宅】信箱；也可以重新载入存档同步新版投递时间。`
+            : "炼丹大会请柬已投递，去【你的住宅】查看【信箱】领取。");
+    }
+    if(!global_flags.alchemy_meet_plan_started){
+        return hint("拿着请柬回【战斗学院】找校长，商量用大会把邪教钓出来。之后回【主城】分别找【精灵商会】和【丹盟】的林大师商讨方案。");
+    }
+    if(!doneIn("精灵商会", "残图保密")){
+        return hint("校长已经提出诱敌计划。回【主城】找【精灵商会】的艾莉希尔商量作证和保密；之后去【丹盟】找林大师敲定方案。");
+    }
+    if(!global_flags.alchemy_meet_approved_by_danmeng){
+        return hint("精灵一族已同意作证。去【主城】的【丹盟】找林大师，点【向丹盟说明来意】，与丹盟商量大会诱敌方案。");
     }
     if(!locations["炼丹大会会场"].is_unlocked){
-        return hint("拿着请柬回【战斗学院】找校长：商量怎么用大会把邪教钓出来。");
+        return hint("去【丹盟】找林大师点【听取布置安排】；布阵与画符等级需达到5级，然后才会开放会场。");
     }
     const P = inf_combat.MEET_PREP || {};
     if((P.formation || 0) < 2 || (P.talisman || 0) < 2){
-        return hint(`去【炼丹大会会场】，用行动里的「协助布置阵法」「协助绘制符箓」各推两段（现在：阵 ${P.formation || 0}/2、符 ${P.talisman || 0}/2）。`);
+        return hint(`去【炼丹大会会场】，用行动里的「协助布置阵法」「协助绘制符箓」各推两段（现在：阵${P.formation || 0}/2、符${P.talisman || 0}/2）。`);
     }
-    if(!global_flags.alchemy_meet_started){
-        return hint("布置好了——回【炼丹大会会场】，点【大会开始】。");
-    }
-    if(!global_flags.alchemy_round1_passed){
-        return hint("初赛：炼一枚【清心丹】，去会场交。");
-    }
-    if(!global_flags.alchemy_final_done){
-        return hint("决赛：读【残缺的决赛丹方】，炼【九转回元丹】（只给十份材料，按成丹枚数评），炼好了就交。");
-    }
-    if(!done("颁奖")){
-        return hint("打赢了就回会场领奖（【颁奖】）。");
-    }
-    if(!done("后台")){
-        return hint("去后台：丹盟、学院、精灵都在等你。");
-    }
+    if(!global_flags.alchemy_meet_started) return hint("布置好了——回【炼丹大会会场】，点【大会开始】。");
+    if(!global_flags.alchemy_round1_passed) return hint("初赛：炼一枚【清心丹】，去会场交。");
+    if(!global_flags.alchemy_final_done) return hint("决赛：读【残缺的决赛丹方】，炼【九转回元丹】（只给十份材料，按成丹枚数评），炼好了就交。");
+    if(!done("颁奖")) return hint("打赢了就回会场领奖（【颁奖】）。");
+    if(!done("后台")) return hint("去后台：丹盟、学院、精灵都在等你。");
     if(!done("追问·残图")){
         const clues = ["线索·药", "线索·图", "线索·门"];
         const asked = clues.filter(k => done(k)).length;
-        if(asked === 0){
-            return hint("去会场【审问】那个被捆着的邪教执事，先把三条线索问出来。");
-        }
-        if(asked < 3){
-            return hint(`审问还在会场等着——线索还剩 ${3 - asked} 条没问（已问 ${asked}/3）。`);
-        }
+        if(asked === 0) return hint("去会场【审问】那个被捆着的邪教执事，先把三条线索问出来。");
+        if(asked < 3) return hint(`审问还在会场等着——线索还剩${3 - asked}条没问（已问${asked}/3）。`);
         return hint("三条线索都问完了——再问他一句：你们那块残图，在哪。");
     }
-    if(!done("对线索")){
-        return hint("人已经死了。和丹盟、学院、精灵把线索对一遍。");
+    if(!done("对线索")) return hint("人已经死了。和丹盟、学院、精灵把线索对一遍。");
+    if(!done("北上准备")) return hint("去丹盟后院，领【空间戒指】和路上用的东西。");
+
+    // ===== 北境：地精火车 → 魔犀栖息地 → 黑水矿洞 =====
+    if(!locations["地精火车 - 车厢"]?.is_unlocked){
+        return hint("北上准备完成。去【主城】北面的【地精火车站】，乘火车去北境。");
     }
-    if(!done("北上准备")){
-        return hint("去丹盟后院，领【空间戒指】和路上用的东西。");
+    if(!doneIn("地精火车车厢", "警报")){
+        return hint("在【地精火车 - 车厢】和洛恩聊一聊，留意车外异状。兽潮来袭时再下车迎敌。");
     }
-    return hint("收拾好了就去【主城】北面的【地精火车站】，学院和丹盟的人先过去打点了。");
+    if(!global_flags.train_def1_done){
+        return hint("地精火车停下了！先【下车准备迎敌】，完成【火车防御战 - 一】。第一波结束后，洛恩再找你。");
+    }
+    if(!doneIn("地精火车车厢", "教学")){
+        return hint("【第一波结束后】回【地精火车 - 车厢】找洛恩听【群攻】战斗教学，再准备后续兽潮。");
+    }
+    if(!global_flags.train_def2_done){
+        return hint("洛恩教了你群攻。继续迎战【火车防御战 - 二】，挡住第二波兽潮。");
+    }
+    if(!doneIn("地精火车车厢", "感谢")){
+        return hint("兽潮退去了，回【地精火车 - 车厢】听车长道谢，领取乘车券。");
+    }
+    if(!doneIn("地精火车车厢", "对地图")){
+        return hint("在车厢找车长【对地图】，确认犀牛群的栖息地位置，再跟洛恩前往调查。");
+    }
+    if(!global_flags.habitat_herd_done){
+        return hint("来到【魔犀栖息地】。从地形看，坡顶更容易发现线索；先沿【往坡里走】清理挡路的魔犀兽群。");
+    }
+    if(!global_flags.habitat_king_done){
+        return hint("兽群散开了。去【魔犀栖息地】的【坡顶】压制魔犀牛王，弄清魔化原因。");
+    }
+    if(!global_flags.pet_contract){
+        if(!doneIn("魔犀栖息地", "牛王")) return hint("犀牛王已被压制，回【魔犀栖息地】找洛恩，看看牛王和它身上的污染。");
+        if(!doneIn("魔犀栖息地", "水")) return hint("检查犀牛王的状况和坡下溪水，看看能不能净化救治。");
+        if(!doneIn("魔犀栖息地", "传讯")) return hint("通过【传讯玉简】联系校长，询问魔气净化的办法。");
+        if(!doneIn("魔犀栖息地", "回学院")) return hint("按校长的安排，用【空间锚点】回学院取净化符和清心咒。");
+        if(!doneIn("魔犀栖息地", "净化")) return hint("带着净化符返回【魔犀栖息地】，先救下犀牛王与部分魔犀，再谈契约。");
+        return hint("犀牛王已被净化，去【魔犀栖息地】完成自愿【契约】，以后它会协助调查污染。");
+    }
+    if(!doneIn("魔犀栖息地", "上游")){
+        return hint("【灵宠契约后】先在栖息地检查【灵宠契约】与辅助策略，再看坡下溪流的【上游】，准备深入调查。");
+    }
+    if(!locations["黑水溪谷"]?.is_unlocked){
+        return hint("已发现上游黑水线索，沿【魔犀栖息地】的溪流向北，前往【黑水溪谷】深入调查。");
+    }
+    if(!global_flags.blackwater_bank_cleared){
+        return hint("进入【黑水溪谷】，先清理【腐化水蜥】与污染兽群，再调查岸边的黑水和旧铁轨。");
+    }
+    if(!doneIn("黑水矿脉", "溪水")) return hint("溪岸已清理，回【黑水溪谷】点【让魔犀牛王带路】，调查黑水和旧铁轨。");
+    if(!doneIn("黑水矿脉", "矿工")) return hint("继续调查【黑水溪谷】，救助受伤矿工，查出污染来自哪里。");
+    if(!global_flags.blackwater_mine_cleared) return hint("进入【北境废弃矿场】，清理旧矿井里的【失控采矿傀儡】；打通矿道后才能前往核心。");
+    if(!doneIn("黑水矿脉", "核心")) return hint("矿道已清理，调查【北境废弃矿场】里的石门，让魔犀牛王协助打开通往核心的路。");
+    if(!global_flags.blackwater_guard_defeated) return hint("前往【矿脉核心】挑战【蚀脉矿卫】，小心它半血狂暴和濒死污染爆发。");
+    return hint("矿卫已击败，去【矿脉核心】调查残留法阵的【血纹】。黑水矿洞篇暂告一段落，可先冶炼黑铁、制作外甲并净化魔化宝石。");
 }
 
 /**
@@ -6618,6 +6727,17 @@ function load(save_data) {
     total_crafting_attempts = save_data.total_crafting_attempts || 0;
     total_crafting_successes = save_data.total_crafting_successes || 0;
     inf_combat = save_data.inf_combat || {"A6":{cur:6,cap:8},"A7":{cur:0},"VP":{num:0}};//无限秘境
+    // v0.12 读档兼容：旧存档的请柬可能还要等30天，缩短为现在可领取。
+    // 旧版已拿到二级徽章、却未记录送达日期的存档也可以补排投递。
+    // 只改待投递的截止时间，不自动领取、也不重复发邀请函。
+    if(!global_flags.alchemy_letter_sent){
+        const has_second_badge = (save_data.character?.inventory?.['{"id":"二级炼丹师徽章"}']?.count || 0) > 0;
+        if((Number.isFinite(inf_combat.ALCHEMY_MEET_DAY) &&
+            inf_combat.ALCHEMY_MEET_DAY > current_game_time.day_count) ||
+           (!Number.isFinite(inf_combat.ALCHEMY_MEET_DAY) && has_second_badge)){
+            inf_combat.ALCHEMY_MEET_DAY = current_game_time.day_count;
+        }
+    }
     family_data = save_data.family_data || {};
     name_field.value = save_data.character.name;
     character.name = save_data.character.name;

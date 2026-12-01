@@ -7267,6 +7267,17 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
     });
 })();
 
+// 旅途手记：北境新地点也可以查看下一步（对旧存档同样生效）。
+[
+    "地精火车站", "地精火车 - 车厢", "魔犀栖息地",
+    "黑水溪谷", "北境废弃矿场", "矿脉核心"
+].forEach(name => {
+    const loc = locations[name];
+    if(loc && Array.isArray(loc.dialogues) && !loc.dialogues.includes("旅途手记")){
+        loc.dialogues.push("旅途手记");
+    }
+});
+
 //add actions
 
 export {locations, location_types, get_location_type_penalty};
