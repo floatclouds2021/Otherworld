@@ -10187,7 +10187,7 @@ C4 225851433717/365435296162/591286729879
 		size: "medium", tags: ["living", "beast", "monster"], spec: [0, 70, 71],
 		stats: {health: 700000, attack: 35000, agility: 60000, attack_speed: 1.6, defense: 500},
 		loot_list: [
-			{item_name: "魔犬獠牙", chance: 0.8},
+			{item_name: "魔犬獠牙", chance: 1},
 		],
 	});
 	enemy_templates["邪教执事[BOSS]"] = new Enemy({

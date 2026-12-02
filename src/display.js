@@ -4440,10 +4440,20 @@ function reload_bestiary(){
 
 
 function create_new_levelary_entry(level_name) {
-    if(levelary_entry_divs[level_name] != undefined) return;
-    levelary_entry_divs[level_name] = document.createElement("div");
-    
     const level = locations[level_name];
+
+    // 防止旧存档或地图版本不一致导致读档中断
+    if (!level || !Number.isFinite(level.rank)) {
+        console.warn(
+            `[楼层手册] 找不到有效地图：${level_name}`
+        );
+        return;
+    }
+
+    if (levelary_entry_divs[level_name] != undefined) return;
+
+    levelary_entry_divs[level_name] =
+        document.createElement("div");
 
 
     const name_div = document.createElement("div");
