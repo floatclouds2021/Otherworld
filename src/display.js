@@ -1,6 +1,7 @@
 "use strict";
 
 import { traders } from "./traders.js";
+import { bindEquipmentCompare } from "./equipment_compare.js";
 import { current_trader, to_buy, to_sell } from "./trade.js";
 import { skills, get_unlocked_skill_rewards, get_next_skill_milestone } from "./skills.js";
 import { character, get_skill_xp_gain, get_hero_xp_gain, get_skills_overall_xp_gain } from "./character.js";
@@ -1399,6 +1400,8 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
         }
     }
 
+    // Backpacks, selling lists and trader items share the same row builder.
+    bindEquipmentCompare(item_control_div, target_item, !!is_equipped);
     return item_control_div;
 }
 
@@ -3079,7 +3082,7 @@ function update_stat_description(stat) {
 		gems: "宝石", stance: "秘法", active_effect: "效果", coins: "心之境界",
 		armor_set: "套装",   // ★ 新增
 		pills: "丹药",   // ★ 新增
-		pet: "灵宠",   // ★ v0.11 契约灵宠
+		pet: "灵宠", skill_evo: "技能进化",   // ★ v0.11 契约灵宠
 	};    
 	
     if(stat === "attack_power" && character.equipment.weapon != undefined) {
@@ -4068,6 +4071,7 @@ spec_stat[90] = [90, "冲锋", "#e07b39", "硬角压低，整个身子撞过来�
 spec_stat[91] = [91, "硬甲", "#9a8f7a", "厚得像铁板的外皮。<br>受到的伤害<span style='color:#87CEFA'>减少10%</span>。"];
 spec_stat[92] = [92, "半血狂暴", "#ff4d4d", "被逼到绝境时的暴怒。<br>生命低于<span style='color:#87CEFA'>50%</span>后，造成的伤害<span style='color:#87CEFA'>提高50%</span>。"];
 spec_stat[93] = [93, "蚀脉异变", "#d78bea", "矿卫体内的污染随生命流逝逐步释放。<br>Ⅰ · 守卫：生命高于50%，攻击倍率100%。<br>Ⅱ · 狂暴：生命不高于50%，攻击倍率150%。<br>Ⅲ · 污染爆发：生命不高于25%，攻击倍率185%。<br>各阶段倍率相互替代，不重复叠乘。"];
+spec_stat[94] = [94, "血纹秘仪", "#c85c70", "血纹术师·维萨尔的三阶段仪式。<br>Ⅰ · 血纹护体：生命高于70%时承伤-25%。<br>Ⅱ · 侵蚀：生命30%～70%，攻击提高10%，命中后有25%概率施加重伤。<br>Ⅲ · 失控：生命不高于30%，攻击提高55%，保留重伤且概率提升至35%。<br>阶段Ⅱ、Ⅲ的增伤相互替换，不叠加。"];
 //超过25倍倍率的攻击暂时视为必中！
 function format_perc(perc){
     if(perc < 10) return format_number(100*perc) + '%';
@@ -4362,7 +4366,8 @@ function clear_bestiary() {
 
 // 北境怪物手册分组：血纹篇新增敌人时继续登记于此。
 const northern_bestiary_enemies = new Set([
-    "魔化硬角犀牛", "魔犀牛王", "腐化水蜥", "失控采矿傀儡", "蚀脉矿卫"
+    "魔化硬角犀牛", "魔犀牛王", "腐化水蜥", "失控采矿傀儡", "蚀脉矿卫",
+    "邪教巡守", "血纹傀儡", "污染实验体", "血纹术师·维萨尔"
 ]);
 
 function add_bestiary_zones(enemy_name)

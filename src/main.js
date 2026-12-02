@@ -553,6 +553,7 @@ function enemyIncomingDamage(target, rawDamage) {
     if(target.spec.includes(1)) dmg = Math.min(dmg, 1);                       // 坚固
     if(target.spec.includes(27)) dmg *= 0.9;                                  // 柔骨
     if(target.spec.includes(91)) dmg *= 0.9;                                  // 硬甲（冲锋类敌人）
+    if(target.spec.includes(94) && target.stats.health > target.stats.max_health * 0.7) dmg *= 0.75; // 血纹护体
     if(target.spec.includes(37)) dmg *= Math.max(1 - target.stats.health / character.stats.full.health, 0); // 散华
     if(target.spec.includes(68)) dmg *= Math.max(1 - 0.1 * target.stats.health / character.stats.full.health, 0); // 散华·改
     if(target.spec.includes(72)) {                                            // 守护
@@ -792,6 +793,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     if(location_name === "炼丹大会会场") repair_meet_dialogue();
     if(location_name === "主城" || location_name === "地精火车站") repair_train_unlock();
     if(location_name === "魔犀栖息地") repair_habitat_unlock();
+    if(["魔犀栖息地","黑水溪谷"].includes(location_name)) ensure_blackwater_entrance();
     
 	if(location_name !== current_location?.name && location.is_finished && !location.is_arena) {
 		return;
@@ -1406,6 +1408,17 @@ function enough_time_for_earnings(selected_job) {
  */
 function start_dialogue(dialogue_key) {
     current_dialogue = dialogue_key;
+    if(dialogue_key === "魔犀栖息地" || dialogue_key === "黑水矿脉") ensure_blackwater_entrance();
+    if(dialogue_key === "任务阁学姐") {
+        const lines = dialogues[dialogue_key].textlines;
+        lines["北境委托-兽群"].is_unlocked = !!locations["魔犀栖息地"]?.is_unlocked;
+        lines["北境委托-硬角"].is_unlocked = !!locations["魔犀栖息地"]?.is_unlocked;
+        lines["北境委托-黑水"].is_unlocked = !!locations["黑水溪谷"]?.is_unlocked;
+        lines["北境委托-矿物"].is_unlocked = !!locations["黑水溪谷"]?.is_unlocked;
+        lines["北境委托-魔晶"].is_unlocked = !!locations["黑水溪谷"]?.is_unlocked;
+        lines["北境委托-血纹"].is_unlocked = !!locations["血纹转运仓库"]?.is_unlocked;
+        lines["北境委托-精粹"].is_unlocked = !!locations["血纹转运仓库"]?.is_unlocked;
+    }
     // ★ v0.12.1 打开大会对话前先修一次：把"条件已经满足但被旧版本锁掉"的选项放回来
     if(dialogue_key === "炼丹大会事务") repair_meet_dialogue();
     // ★ v0.11 系统等级已到 6 的老档，进系统空间时补上【技能进化】
@@ -1422,6 +1435,7 @@ function end_dialogue() {
     reload_normal_location();
 }
 function reload_normal_location() {
+    if(["魔犀栖息地","黑水溪谷"].includes(current_location?.name)) ensure_blackwater_entrance();
     update_displayed_normal_location(current_location);
 }
 function get_enemy_killcount(){
@@ -3128,7 +3142,22 @@ function ensure_blackwater_entrance(){
     if(!hab.connected_locations.some(c => c.location === valley)) {
         hab.connected_locations.push({location: valley, custom_text:"沿黑水向北（黑水溪谷）"});
     }
-    // v0.4: 仅补充出口引用，不强制解锁地图。解锁权由对话及清图奖励控制。
+    const upstream = dialogues["魔犀栖息地"]?.textlines?.["上游"];
+    const d = dialogues["黑水矿脉"];
+    if(!upstream?.is_finished && !valley.is_unlocked && !global_flags.blackwater_bank_cleared) {
+        if(upstream) upstream.is_unlocked = true;
+        return;
+    }
+    valley.is_unlocked = true;
+    if(upstream) upstream.is_finished = true;
+    const bank = locations["黑水溪谷 - 污染兽群"];
+    if(bank) bank.is_unlocked = true;
+    if(d) {
+        d.is_unlocked = true;
+        const lines = d.textlines;
+        if(lines["溪水"]) lines["溪水"].is_unlocked = !!global_flags.blackwater_bank_cleared;
+        if(lines["矿工"] && !lines["矿工"].is_finished) lines["矿工"].is_unlocked = !!(global_flags.blackwater_bank_cleared && lines["溪水"]?.is_finished);
+    }
 }
 
 /** 净化：消耗一张净化符；战斗图保留，玩家可以继续刷材料 */
@@ -3275,6 +3304,45 @@ function repair_train_unlock(){
     if(dlg && !dlg.is_unlocked) dlg.is_unlocked = true;
 }
 
+
+/** 血纹篇旧存档兼容：补上新地图/对话的已完成节点，不回退矿洞通关。 */
+function repair_bloodline_unlocks() {
+    const mineEnd = dialogues["黑水矿脉"]?.textlines?.["法阵"];
+    // 某些旧版已经点击法阵、记录 blackwater_story_complete，却没有后续地图。
+    if(global_flags.blackwater_guard_defeated &&
+        (global_flags.blackwater_story_complete || mineEnd?.is_finished)) {
+        global_flags.bloodline_case_opened = true;
+    }
+    const unlock = (...names) => names.forEach(name => {
+        if(locations[name] && !locations[name].is_unlocked) unlock_location(locations[name]);
+    });
+    const line = (dialogue, name) => {
+        const d = dialogues[dialogue];
+        if(d?.textlines?.[name]) {
+            d.is_unlocked = true;
+            if(!d.textlines[name].is_finished) d.textlines[name].is_unlocked = true;
+        }
+    };
+    if(global_flags.bloodline_case_opened){
+        unlock("北境中转站");
+        if(dialogues["北境货运线索"]) dialogues["北境货运线索"].is_unlocked = true;
+        if(mineEnd) mineEnd.is_finished = true;
+    }
+    if(global_flags.bloodline_station_done){
+        unlock("血纹转运仓库", "血纹转运仓库 - 邪教巡守");
+    }
+    if(global_flags.bloodline_patrol_cleared) line("血纹仓库调查","账册");
+    if(global_flags.bloodline_ledger_found) unlock("血纹转运仓库 - 血纹傀儡");
+    if(global_flags.bloodline_ward_cleared) line("血纹仓库调查","暗门");
+    if(global_flags.bloodline_warehouse_done){
+        unlock("血纹实验所", "血纹实验所 - 外层封锁");
+    }
+    if(global_flags.bloodline_lab_cleared) line("血纹实验记录", "残页");
+    if(global_flags.bloodline_lab_core_open) unlock("血纹实验所 - 维萨尔");
+    if(global_flags.bloodline_boss_defeated) line("血纹实验记录", "结案");
+}
+
+
 /**
  * ★ v0.10 可重复委托 + v0.11 批量交付：手里够几份就一次交几份
  * @param {String} spec "奖励贡献点:材料=数量;材料=数量"
@@ -3316,6 +3384,14 @@ function repeat_turnin(spec){
  * @returns {String} 一段带 <br> 的指引文本
  */
 function quest_hint_text(){
+    let text = quest_hint_main_text();
+    if(character.xp.current_level === 9 && character.xp.current_xp >= window.REALMS[10][4]*0.99)
+        text += "<br>【突破提醒】炼制并服用破凡丹可突破瓶颈（经验满后服用；材料在主城万药阁和城外墓地）。<br>";
+    if(locations["魔犀栖息地"]?.is_unlocked)
+        text += "<br>【任务阁提醒】北境掉落材料可带回战斗学院任务阁兑换贡献点。<br>";
+    return text;
+}
+function quest_hint_main_text(){
     const d = dialogues["炼丹大会事务"];
     const done = (k) => !!(d && d.textlines[k] && d.textlines[k].is_finished);
     const doneIn = (dlg, k) => !!(dialogues[dlg]?.textlines?.[k]?.is_finished);
@@ -3329,10 +3405,10 @@ function quest_hint_text(){
         return hint("先从【未知平原】出去，经【乡村小镇】的驿站去【主城】。");
     }
     if(!locations["中心广场"].is_unlocked && !locations["城外墓园"].is_unlocked){
-        return hint("去【主城】的【公告栏】看看：招生公告会开【中心广场】，那条吓人的骨头会开【城外墓园】。【丹盟】也可以去看看，毕竟林大师还在等你");
+        return hint("去【主城】的【公告栏】看看：招生公告会开【中心广场】，那条吓人的骨头会开【城外墓园】。");
     }
     if(!locations["战斗学院"].is_unlocked){
-        return hint("去【中心广场】找招生人员，把报名流程走完；想先看看白骨，就去【城外墓园】，顺便收集下破凡丹材料方便突破。【丹盟】也可以去看看，毕竟林大师还在等你");
+        return hint("去【中心广场】找招生人员，把报名流程走完；想先看看白骨，就去【城外墓园】。");
     }
 
     // ===== 学院：欢迎 / 部门参观 / 周远航 / 演武楼 / 校长 =====
@@ -3503,7 +3579,37 @@ function quest_hint_text(){
     if(!global_flags.blackwater_mine_cleared) return hint("进入【北境废弃矿场】，清理旧矿井里的【失控采矿傀儡】；打通矿道后才能前往核心。");
     if(!doneIn("黑水矿脉", "核心")) return hint("矿道已清理，调查【北境废弃矿场】里的石门，让魔犀牛王协助打开通往核心的路。");
     if(!global_flags.blackwater_guard_defeated) return hint("前往【矿脉核心】挑战【蚀脉矿卫】，小心它半血狂暴和濒死污染爆发。");
-    return hint("矿卫已击败，去【矿脉核心】调查残留法阵的【血纹】。黑水矿洞篇暂告一段落，可先冶炼黑铁、制作外甲并净化魔化宝石。");
+    if(!global_flags.bloodline_case_opened){
+        return hint("矿卫已击败。去【矿脉核心】调查【法阵】上的血纹，正式结束矿洞篇并开启上游货运调查。");
+    }
+    if(!global_flags.bloodline_station_done){
+        return hint("血纹调查已开启。返回【地精火车站】或【魔犀栖息地】，进入【北境中转站】比对拓片、复核夜间货运单。");
+    }
+    if(!global_flags.bloodline_patrol_cleared){
+        return hint("货票指向【血纹转运仓库】，先完成【邪教巡守】清图，再寻找仓库账册。");
+    }
+    if(!global_flags.bloodline_ledger_found){
+        return hint("仓库巡守已清除，回【血纹转运仓库】打开【血纹仓库调查】，搜查货运账册。");
+    }
+    if(!global_flags.bloodline_ward_cleared){
+        return hint("账册指向密封货箱。前往【血纹转运仓库 - 血纹傀儡】，击败箱前看守。");
+    }
+    if(!global_flags.bloodline_warehouse_done){
+        return hint("傀儡已被击败，在【血纹转运仓库】调查【暗门】，救出幸存者并开启实验所货梯。");
+    }
+    if(!global_flags.bloodline_lab_cleared){
+        return hint("进入【血纹实验所】，先清理【外层封锁】的污染实验体和血纹傀儡，再查看记录。");
+    }
+    if(!global_flags.bloodline_lab_core_open){
+        return hint("实验所外层已经安全。返回【血纹实验所】查看【实验残页】，找出真正实验负责人。");
+    }
+    if(!global_flags.bloodline_boss_defeated){
+        return hint("进入【血纹实验所 - 维萨尔】挑战术师。留意血纹护体、重伤与濒死爆发；灵宠【净化】可减轻重伤。");
+    }
+    if(!global_flags.bloodline_story_complete){
+        return hint("维萨尔已经倒下。回【血纹实验所】清点证据、封存血纹核心，结束北境·血纹疑踪。");
+    }
+    return hint("【北境·血纹疑踪】已完成。可以重复刷仓库巡守和实验所外围，净化精粹制作【纯化血晶】；邪教的真正幕后源头仍未查明。");
 }
 
 /**
@@ -4252,6 +4358,21 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
         }
     }
 
+    // 独立特技94：血纹秘仪，护体/重伤/爆发依生命阈值切换。
+    // 阶段改变只报告一次；第三阶段保留第二阶段的重伤能力。
+    if(attacker.spec.includes(94)) {
+        const ratio = attacker.stats.health / attacker.stats.max_health;
+        const phase = ratio <= 0.3 ? 3 : ratio <= 0.7 ? 2 : 1;
+        const phaseName = ["", "血纹护体Ⅰ", "血蚀侵袭Ⅱ", "禁忌实验Ⅲ"][phase];
+        if(attacker._bloodlinePhase !== phase) {
+            attacker._bloodlinePhase = phase;
+            log_message(`【血纹秘仪】${attacker.name}进入${phaseName}！`, "enemy_enhanced");
+        }
+        spec_hint += `[${phaseName}]`;
+        if(phase === 2) E_atk_mul_f *= 1.10;
+        if(phase === 3) E_atk_mul_f *= 1.55;
+    }
+
     if(active_effects["硬化 C6"]!=undefined){
         if(attacker.stats.attack > attacker.stats.defense){
             E_atk_mul_f *= 0.5 * attacker.stats.defense / attacker.stats.attack + 0.5;
@@ -4401,7 +4522,10 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
     }
 
     // ★ v0.12 重伤：命中后削弱生命恢复 7%/层（最多 5 层，8 秒未再命中则失效）
-    if(attacker.spec.includes(75)){
+    const bloodlineWound = attacker.spec.includes(94) && damage_taken > 0 &&
+        attacker.stats.health <= attacker.stats.max_health * 0.7 &&
+        Math.random() < (attacker.stats.health <= attacker.stats.max_health * 0.3 ? 0.35 : 0.25);
+    if(attacker.spec.includes(75) || bloodlineWound){
         const wound = active_effects["重伤"];
         if(!wound){
             const eff = new ActiveEffect({...effect_templates["重伤"], duration: 8});
@@ -4412,7 +4536,7 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
             wound.duration = 8;
         }
         const st = active_effects["重伤"].stacks || 1;
-        log_message(`【重伤】${character.name} 的生命恢复被削弱 ${Math.round(st * 7)}%（${st} 层）`, "enemy_enhanced");
+        log_message(`【重伤】${character.name} 的生命恢复被削弱 ${Math.round(st * 12)}%（${st} 层）`, "enemy_enhanced");
         update_displayed_effect_durations();
         update_displayed_effects();
     }
@@ -4988,6 +5112,11 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
                 damage_dealt=Math.min(damage_dealt,1.0);//坚固
                 Spec_E += "[坚固]"
             }
+        }
+        // 血纹术师：第一阶段护体。这里与影步/一闪的承伤辅助函数同口径。
+        if(target.spec.includes(94) && target.stats.health > target.stats.max_health * 0.7){
+            damage_dealt *= 0.75;
+            Spec_E += "[血纹护体-25%]";
         }
         if(target.spec.includes(8)) Spec_E += "[衰弱]";
         if(target.spec.includes(9)) Spec_E += "[反转]";
@@ -7465,6 +7594,7 @@ function load(save_data) {
     create_displayed_crafting_recipes();
     // 老档补：栖息地已开但兽群图还锁着（要在切换地点之前修，列表才会重绘）
     repair_habitat_unlock();
+    ensure_blackwater_entrance();
     change_location(save_data["current location"]);
 
     //set activity if any saved
@@ -7501,6 +7631,7 @@ function load(save_data) {
         start_reading(save_data.is_reading);
     }
 	
+    repair_bloodline_unlocks();
     update_quests();
 	// 技能进化：按存档里的加点重算属性桶
 	skill_evo_recalc();

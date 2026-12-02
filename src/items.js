@@ -1050,6 +1050,8 @@ function getItem(item_data) {
                     return new Shield(item_data);
                 case "artifact":
                     return new Artifact(item_data);
+                case "realm":
+                    return new Realm(item_data);
                 case "axe":
                 case "pickaxe":
                 case "sickle":
@@ -8299,6 +8301,73 @@ book_stats["炼体秘典"] = new BookData({
         },
     });
 
+    item_templates["黑铁剑刃"] = new WeaponComponent({
+        name: "黑铁剑刃",
+        description: "北境黑铁锻造的武器部件。",
+        component_type: "long blade",
+        value: 6.0e6,
+        component_tier: 5,
+        name_prefix: "黑铁",
+        attack_value: 2600,
+        stats: {
+            crit_rate:    { flat: 0.04 },
+            attack_speed: { multiplier: 1.06 },
+        },
+    });
+    item_templates["黑铁短柄"] = new WeaponComponent({
+        name: "黑铁短柄",
+        description: "北境黑铁锻造的武器部件。",
+        component_type: "short handle",
+        value: 3.2e6,
+        component_tier: 5,
+        attack_value: 156,
+        stats: {
+            crit_multiplier: { flat: 0.08 },
+            attack_speed:    { multiplier: 1.04 },
+        },
+    });
+    item_templates["黑铁匕锋"] = new WeaponComponent({
+        name: "黑铁匕锋",
+        description: "北境黑铁锻造的武器部件。",
+        component_type: "short blade",
+        value: 5.4e6,
+        component_tier: 5,
+        name_prefix: "黑铁",
+        attack_value: 2340,
+        stats: {
+            agility:         { flat: 90 },
+            crit_rate:       { flat: 0.06 },
+            crit_multiplier: { flat: 0.22 },
+            attack_speed:    { multiplier: 1.12 },
+        },
+    });
+    item_templates["黑铁弓身"] = new WeaponComponent({
+        name: "黑铁弓身",
+        description: "北境黑铁锻造的武器部件。",
+        component_type: "bent body",
+        value: 6.4e6,
+        component_tier: 5,
+        name_prefix: "黑铁",
+        attack_value: 3120,
+        stats: {
+            agility:      { flat: 80 },
+            attack_speed: { multiplier: 1.10 },
+            crit_rate:    { flat: 0.01 },
+        },
+    });
+    item_templates["黑铁弓弦"] = new WeaponComponent({
+        name: "黑铁弓弦",
+        description: "北境黑铁锻造的武器部件。",
+        component_type: "bowstring",
+        value: 3.0e6,
+        component_tier: 5,
+        attack_value: 130,
+        stats: {
+            agility:      { flat: 60 },
+            attack_speed: { multiplier: 1.06 },
+        },
+    });
+
     // ---------------- 5级：晶化铁护甲（外甲：锻造，偏防御） ----------------
     item_templates["晶铁头盔"] = new ArmorComponent({
         name: "晶铁头盔",
@@ -8641,6 +8710,31 @@ book_stats["残缺的决赛丹方"] = new BookData({
     unlocks: { recipes: ["九转回元丹"] },
 });
 
+
+// 北境·血纹疑踪：保留黑铁外甲的使用周期，战利品以调查和成长素材为主。
+;(function(){
+    item_templates["血纹碎片"] = new OtherItem({
+        id:"血纹碎片", name:"血纹碎片",
+        description:"邪教运输货箱上剥落的暗红符纹。拼在一起能看出封存魔气的术式。",
+        value:550, image:"image/item/ancient_shard.png"
+    });
+    item_templates["污染精粹"] = new OtherItem({
+        id:"污染精粹", name:"污染精粹",
+        description:"实验所凝出的不稳定污染结晶，必须经清心丹与净化符处理，不能直接服用。",
+        value:850, image:"image/item/transparent_crystal.png"
+    });
+    item_templates["血纹核心"] = new OtherItem({
+        id:"血纹核心", name:"血纹核心",
+        description:"血纹术师携带的实验核心。尚不明白它与残图、系统异常能量之间的关系，暂时封存备用。",
+        value:15000, image:"image/item/gem_ingot.png"
+    });
+    item_templates["纯化血晶"] = new UsableItem({
+        id:"纯化血晶", name:"纯化血晶",
+        description:"以净化符和清心丹消除污染的血晶。随机增加攻防敏900点或生命45000点，沿用宝石成长软上限。",
+        value:900, image:"image/item/gem43_50k.png", effects:[], gem_value:900
+    });
+})();
+
 Object.keys(item_templates).forEach(id => {
     item_templates[id].id = id;
 });
@@ -8652,7 +8746,7 @@ Object.keys(item_templates).forEach(id => {
  "魔力抵消器", "魔力抵消器·壹", "魔力抵消器·贰", "魔力抵消器·叁",
  "凝元丹配方", "炼丹大会邀请函",
  "清心丹配方", "残缺的决赛丹方","九叶灵芝","邪教令牌",
- "空间戒指", "传讯玉简", "空间转移符", "地精乘车券"].forEach(id => {
+ "空间戒指", "传讯玉简", "空间转移符", "地精乘车券", "血纹核心"].forEach(id => {
     if (item_templates[id]) item_templates[id].no_sell = true;
 });
 

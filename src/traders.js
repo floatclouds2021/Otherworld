@@ -590,6 +590,7 @@ class TradeItem {
 	//系统空间2
     inventory_templates["system II"] = 
     [
+            new TradeItem({item_name: "微火", count: [1,1]}),
             new TradeItem({item_name: "丹道入门", count: [1,1]}),
             new TradeItem({item_name: "灵草百科", count: [1,1]}),
 			new TradeItem({item_name: "融血秘法", count: [1,1]}),
@@ -635,8 +636,8 @@ class TradeItem {
 			new TradeItem({item_name: "大力参", count: [80, 100]}),
     ];
     inventory_templates["Array"] = [
-        new TradeItem({item_name: "阵旗", count: [15, 25]}),
-        new TradeItem({item_name: "阵法核心", count: [3, 9]}),
+        new TradeItem({item_name: "阵旗", count: [80, 120]}),
+        new TradeItem({item_name: "阵法核心", count: [20, 40]}),
         //new TradeItem({item_name: "铁矿石", count: [3, 8]}),
     ];	
 			

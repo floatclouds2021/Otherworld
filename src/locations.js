@@ -7278,6 +7278,75 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
     }
 });
 
+
+// 北境·血纹疑踪。入口一律 locked；只由矿洞法阵与上一段的剧情/清怪开放。
+;(function(){
+    locations["北境中转站"] = new Location({
+        name:"北境中转站",description:"北境铁路的货运中转站。站台堆满了封存晶石的木箱，月台登记簿上的血色印记十分可疑。",
+        bgm:3,is_unlocked:false,dialogues:["北境货运线索","旅途手记"],
+        connected_locations:[
+            {location:locations["地精火车站"],custom_text:"返回地精火车站"},
+            {location:locations["魔犀栖息地"],custom_text:"返回魔犀栖息地"}
+        ]
+    });
+    locations["地精火车站"].connected_locations.push({
+        location:locations["北境中转站"],custom_text:"前往北境货运中转站"});
+    locations["魔犀栖息地"].connected_locations.push({
+        location:locations["北境中转站"],custom_text:"沿铁路调查血纹货运"});
+
+    locations["血纹转运仓库"] = new Location({
+        name:"血纹转运仓库",description:"废弃仓库的墙缝里透出腥红光泽，货箱上的封条刻着与矿卫法阵相同的纹路。",
+        bgm:3,is_unlocked:false,dialogues:["血纹仓库调查","旅途手记"],
+        connected_locations:[{location:locations["北境中转站"],custom_text:"回北境中转站"}]
+    });
+    locations["北境中转站"].connected_locations.push({
+        location:locations["血纹转运仓库"],custom_text:"追踪货票前往废弃仓库"});
+    locations["血纹转运仓库 - 邪教巡守"] = new Combat_zone({
+        name:"血纹转运仓库 - 邪教巡守",description:"先清理仓库外围的巡守，避免调查账册时被发现。",
+        enemy_count:5,enemies_list:["邪教巡守"],enemy_group_size:[1,2],rank:5550,bgm:3,
+        is_unlocked:false,parent_location:locations["血纹转运仓库"],
+        first_reward:{xp:220000},repeatable_reward:{flags:["bloodline_patrol_cleared"],
+            textlines:[{dialogue:"血纹仓库调查",lines:["账册"]}]}
+    });
+    locations["血纹转运仓库"].connected_locations.push({
+        location:locations["血纹转运仓库 - 邪教巡守"],custom_text:"清除外围巡守"});
+    locations["血纹转运仓库 - 血纹傀儡"] = new Challenge_zone({
+        name:"血纹转运仓库 - 血纹傀儡",description:"密封舱旁的最后一具看守傀儡，只有击败它才能打开暗门。",
+        enemy_count:1,enemies_list:["血纹傀儡"],enemy_group_size:[1,1],rank:5650,bgm:3,
+        is_unlocked:false,parent_location:locations["血纹转运仓库"],
+        first_reward:{xp:350000},repeatable_reward:{flags:["bloodline_ward_cleared"],
+            textlines:[{dialogue:"血纹仓库调查",lines:["暗门"]}]}
+    });
+    locations["血纹转运仓库"].connected_locations.push({
+        location:locations["血纹转运仓库 - 血纹傀儡"],custom_text:"击败密封舱守卫"});
+
+    locations["血纹实验所"] = new Location({
+        name:"血纹实验所",description:"矿井深处的人造实验所。容器中的魔气尚未散去，桌上的研究残页揭示了更大的阴谋。",
+        bgm:3,is_unlocked:false,dialogues:["血纹实验记录","旅途手记"],
+        connected_locations:[{location:locations["血纹转运仓库"],custom_text:"乘货梯返回仓库"}]
+    });
+    locations["血纹转运仓库"].connected_locations.push({
+        location:locations["血纹实验所"],custom_text:"进入仓库下方实验所"});
+    locations["血纹实验所 - 外层封锁"] = new Combat_zone({
+        name:"血纹实验所 - 外层封锁",description:"解除外层警戒，清理血纹傀儡与尚未恢复神智的污染实验体。",
+        enemy_count:6,enemies_list:["血纹傀儡","污染实验体"],enemy_group_size:[1,2],rank:5750,bgm:3,
+        is_unlocked:false,parent_location:locations["血纹实验所"],
+        first_reward:{xp:450000},repeatable_reward:{flags:["bloodline_lab_cleared"],
+            textlines:[{dialogue:"血纹实验记录",lines:["残页"]}]}
+    });
+    locations["血纹实验所"].connected_locations.push({
+        location:locations["血纹实验所 - 外层封锁"],custom_text:"清理实验所外围"});
+    locations["血纹实验所 - 维萨尔"] = new Challenge_zone({
+        name:"血纹实验所 - 维萨尔",description:"北境污染实验负责人。血纹护体、重伤侵蚀与濒死反扑会依生命阈值依次生效。",
+        enemy_count:1,enemies_list:["血纹术师·维萨尔"],enemy_group_size:[1,1],rank:5900,bgm:3,
+        is_unlocked:false,parent_location:locations["血纹实验所"],
+        first_reward:{xp:1450000},repeatable_reward:{flags:["bloodline_boss_defeated"],
+            textlines:[{dialogue:"血纹实验记录",lines:["结案"]}]}
+    });
+    locations["血纹实验所"].connected_locations.push({
+        location:locations["血纹实验所 - 维萨尔"],custom_text:"挑战血纹术师·维萨尔"});
+})();
+
 //add actions
 
 export {locations, location_types, get_location_type_penalty};

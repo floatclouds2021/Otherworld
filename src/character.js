@@ -25,6 +25,10 @@ import {get_unlocked_skill_rewards, get_next_skill_milestone } from "./skills.js
 // 只对 head / torso / legs / feet 4 个槽生效
 // ======================================================================
 const ARMOR_SETS = {
+    "黑铁": {name:"黑铁套装", thresholds:{
+        2:{stats:{defense:{multiplier:1.15},max_health:{multiplier:1.05}},description:"防御 +15%，生命上限 +5%"},
+        4:{stats:{defense:{multiplier:1.25},max_health:{multiplier:1.15}},description:"防御 +25%，生命上限 +15%（含两件套）"}
+    }},
     "木": {
         name: "木甲套装",
         thresholds: {

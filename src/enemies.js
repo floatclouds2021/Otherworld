@@ -10341,4 +10341,45 @@ C3 862'6757'1272          /1395'8386'2445         exp
  stats:{health:30000000,attack:850000,agility:145000,attack_speed:1.0,defense:75000},
  loot_list:[{item_name:"魔化宝石",chance:1},{item_name:"黑铁原矿",chance:1}]});
 })();
+
+// 北境·血纹疑踪：数值以矿卫最终版为参考，未知画面资源暂借用已有贴图。
+;(function(){
+    enemy_templates["邪教巡守"] = new Enemy({
+        name:"邪教巡守",description:"负责护送封存魔晶的北境巡守，手腕上缠着临时绘制的血纹。",
+        rank:5550,xp_value:100000,image:"image/enemy/E3524.png",
+        realm:"<span class=realm_basic><b>纳气境五层</b></span>",
+        size:"medium",tags:["living","human"],
+        stats:{health:4200000,attack:445000,agility:105000,attack_speed:0.95,defense:23000},
+        loot_list:[{item_name:"血纹碎片",chance:0.85},{item_name:"污染精粹",chance:0.1}]
+    });
+    enemy_templates["血纹傀儡"] = new Enemy({
+        name:"血纹傀儡",description:"以矿石和生物组织拼出的封存傀儡，血纹在关节处一明一暗。",
+        rank:5650,xp_value:150000,image:"image/enemy/E9998 (2).png",
+        realm:"<span class=realm_basic><b>纳气境六层</b></span>",
+        size:"medium",tags:["unanimate"],
+        stats:{health:7200000,attack:575000,agility:110000,attack_speed:0.82,defense:53000},
+        loot_list:[{item_name:"血纹碎片",chance:0.9},{item_name:"污染精粹",chance:0.5}]
+    });
+    enemy_templates["污染实验体"] = new Enemy({
+        name:"污染实验体",description:"被邪教实验污染的生还者，意识尚存，攻击却不受自己控制。",
+        rank:5750,xp_value:170000,image:"image/enemy/E9998 (1).png",
+        realm:"<span class=realm_basic><b>纳气境六层</b></span>",
+        size:"medium",tags:["living","human"],
+        stats:{health:6600000,attack:535000,agility:137000,attack_speed:1.06,defense:34000},
+        loot_list:[{item_name:"污染精粹",chance:0.65},{item_name:"血纹碎片",chance:0.35}]
+    });
+    enemy_templates["血纹术师·维萨尔"] = new Enemy({
+        name:"血纹术师·维萨尔",
+        description:"北境污染实验的术师。以矿脉存魔、以血纹控制活体，试图制造可储存生命力的容器。"+
+            "阶段Ⅰ：生命70%以上血纹护体，承伤-25%；阶段Ⅱ：30%～70%攻击有几率施加重伤；"+
+            "阶段Ⅲ：30%以下保留重伤并增强攻击。",
+        rank:5900,xp_value:1450000,image:"image/boss/B1401.png",
+        realm:"<span class=realm_basic><b>纳气境八层</b></span>",
+        size:"medium",tags:["living","human"],spec:[94],
+        stats:{health:36000000,attack:920000,agility:165000,attack_speed:0.92,defense:85000},
+        loot_list:[{item_name:"血纹核心",chance:1},{item_name:"污染精粹",chance:2},
+            {item_name:"血纹碎片",chance:3}]
+    });
+})();
+
 export {Enemy, enemy_templates, enemy_killcount};

@@ -5386,7 +5386,7 @@ class Textline {
                       "犀牛王在你身边打了个响鼻，朝北边抬了抬头。<br>"+
                       "<br><span style='color:gold'>—— 批次② · 终 ——</span><br>"+
                       "<span style='color:#888'>（下一段：水上游的污染源）</span>",
-                unlocks: {locations: ["黑水溪谷"]},
+                unlocks: {locations: ["黑水溪谷", "黑水溪谷 - 污染兽群"], dialogues:["黑水矿脉"]},
                 locks_lines: ["上游"],
             }),
         },
@@ -5397,9 +5397,9 @@ class Textline {
         name:"黑水矿脉",is_unlocked:false,starting_text:"调查黑水",ending_text:"离开",
         textlines:{
             "溪水":new Textline({
-                name:"（让魔犀牛王带路）",is_unlocked:true,
+                name:"（让魔犀牛王带路）",is_unlocked:false,
                 text:"洛恩沿溪走了几步，发现岸边的黑色细砂。<br>犀牛王用半截断角拨开乱石，露出一段埋在泥里的旧铁轨。<br>「不是兽群惹的祸，」洛恩说，「是上游有人把脏东西倒进水里。」<br>你示意犀牛王先别冲动——它刚从魔气中获救，你不愿让它再冒险。",
-                unlocks:{locations:["黑水溪谷 - 污染兽群"]},
+                unlocks:{textlines:[{dialogue:"黑水矿脉",lines:["矿工"]}]},
                 locks_lines:["溪水"]
             }),
             "矿工":new Textline({
@@ -5422,8 +5422,13 @@ class Textline {
             }),
             "法阵":new Textline({
                 name:"（调查矿卫身后的法阵）",is_unlocked:false,
-                text:"矿卫终于停下。犀牛王走到晶核旁，轻轻顶住你伸出的手。<br>你用净化符封住了溢出的黑水，矿脉里的低语渐渐平息。<br>洛恩从法阵底部刮出一道暗红刻痕：它与此前邪教留下的血纹极为相似。<br>「这不是事故，」他说，「有人故意让整条河变成了试验场。」<br><span style='color:gold'>—— 北境篇·黑水矿脉 完 ——</span>",
-                //unlocks:{flags:["blackwater_story_complete"]},locks_lines:["法阵"]
+                text:"矿卫终于停下。犀牛王走到晶核旁，轻轻顶住你伸出的手。<br>你用净化符封住了溢出的黑水，矿脉里的低语渐渐平息。<br>洛恩从法阵底部刮出一道暗红刻痕：它与此前邪教留下的血纹极为相似。<br>「这不是事故，」他说，「有人故意让整条河变成了试验场。」<br>你把纹样拓下，决定返回地精铁路的【北境中转站】追查运输记录。<br><span style='color:gold'>—— 北境篇·黑水矿脉 完 ——</span>",
+                unlocks:{
+                    flags:["blackwater_story_complete","bloodline_case_opened"],
+                    locations:["北境中转站"],
+                    dialogues:["北境货运线索"]
+                },
+                locks_lines:["法阵"]
             })
         }
     });
@@ -5485,5 +5490,95 @@ class Textline {
     });
 
 })();
+
+
+// ==========================================================
+// 北境篇 · 血纹疑踪：承接已完成的法阵，所有关键剧情一次性触发。
+// 各地图使用各自的对话，避免在仓库远程调查实验所。
+// ==========================================================
+;(function(){
+    dialogues["北境货运线索"] = new Dialogue({
+        name:"北境货运线索", is_unlocked:false, starting_text:"翻查货运记录", ending_text:"收好记录",
+        textlines:{
+            "拓片":new Textline({
+                name:"（比对法阵血纹拓片）",is_unlocked:true,
+                text:"中转站的地精货运员认出那道封印：不是矿洞刻的，而是货箱上的封存符。<br>"+
+                    "「三批矿石，一批药材，还有一箱没写名字的东西，」货运员翻着登记册，"+
+                    "「都在夜里转去了旧仓库。签收人只留一个红色的圆印。」<br>"+
+                    "你和洛恩沿着装运单逐页比对，魔犀牛王在一处暗红墨痕上停住不动。",
+                unlocks:{textlines:[{dialogue:"北境货运线索",lines:["复核"]}]},
+                locks_lines:["拓片"]
+            }),
+            "复核":new Textline({
+                name:"（复核夜间货运单）",is_unlocked:false,
+                text:"登记册背后夹着一张被撕去一半的货票：『封存晶石／夜间转运／勿开箱』。<br>"+
+                    "洛恩把票收起：「他们知道自己运的是什么。先去仓库，账册一定还在。」<br>"+
+                    "你不准备惊动中转站的普通工人，决定从仓库外侧潜入。",
+                unlocks:{flags:["bloodline_station_done"],
+                    locations:["血纹转运仓库","血纹转运仓库 - 邪教巡守"]},
+                locks_lines:["复核"]
+            })
+        }
+    });
+    dialogues["血纹仓库调查"] = new Dialogue({
+        name:"血纹仓库调查",is_unlocked:true,starting_text:"检查货箱",ending_text:"离开货箱",
+        textlines:{
+            "账册":new Textline({
+                name:"（清理巡守后搜查账册）",is_unlocked:false,
+                text:"仓库中的账册没有记载购买方姓名，只列出『溪流污染』『兽群控制』『矿晶封存』三个栏位。<br>"+
+                    "洛恩找到一列藏在假墙后的货箱。魔犀牛王突然踏地，断角上浮起微光：里面有人还活着。<br>"+
+                    "你先阻止看守的血纹傀儡，再设法打开封条。",
+                unlocks:{locations:["血纹转运仓库 - 血纹傀儡"],flags:["bloodline_ledger_found"]},
+                locks_lines:["账册"]
+            }),
+            "暗门":new Textline({
+                name:"（拆除封条，打开暗门）",is_unlocked:false,
+                text:"傀儡倒下后，箱内不是矿石，而是用来运送活人的密封舱。<br>"+
+                    "犀牛王用断角顶开舱盖，里面的幸存矿工艰难地指向仓库下方。<br>"+
+                    "「血纹实验所，」洛恩照着墙上的刻字念出来，「黑水的真正制造者就在下面。」<br>"+
+                    "你让矿工先回中转站求援，自己沿秘密货梯进入实验所。",
+                unlocks:{flags:["bloodline_warehouse_done"],
+                    locations:["血纹实验所","血纹实验所 - 外层封锁"]},
+                locks_lines:["暗门"]
+            })
+        }
+    });
+    dialogues["血纹实验记录"] = new Dialogue({
+        name:"血纹实验记录",is_unlocked:true,starting_text:"查看实验记录",ending_text:"合上记录",
+        textlines:{
+            "残页":new Textline({
+                name:"（外层封锁解除后检查实验残页）",is_unlocked:false,
+                text:"一排排玻璃容器已经破裂，账册把此前的事件分为三类：<br>"+
+                    "沼泽，测试魔气在自然环境中的扩散；魔犀，测试生物侵蚀与控制；矿脉，测试矿晶与法阵的储能。<br>"+
+                    "实验所要做的第四项，是让血纹把这些成果结合到人体中。<br>"+
+                    "【系统：检测到异常生命能量。】<br>【正在解析……权限不足。】<br>"+
+                    "洛恩脸色沉了下来。犀牛王把头靠向你，像在提醒你别忘了那些曾经被污染的同类。<br>"+
+                    "你推开最深处的石门，术师维萨尔已经在那里等你。",
+                unlocks:{flags:["bloodline_lab_core_open"],locations:["血纹实验所 - 维萨尔"]},
+                locks_lines:["残页"]
+            }),
+            "结案":new Textline({
+                name:"（清点证据，封存血纹核心）",is_unlocked:false,
+                text:"血纹术师倒在破碎的祭台前。法阵的红光逐渐熄灭，矿脉深处再没有新的黑水涌出。<br>"+
+                    "洛恩找到一份被烧去落款的密令：北境的实验已经结束，下一批材料另有去向。<br>"+
+                    "你把核心与货运账册封存，交由学院、丹盟和精灵一族共同查验，避免证据再次失踪。<br>"+
+                    "犀牛王在幸存者面前俯下头，任由他们触摸那截曾经受污染的断角。<br>"+
+                    "【系统：生命侵蚀样本已记录。未找到完整源头。】<br>"+
+                    "「北境这一处是结束了，」洛恩说，「可他们真正想做的事，恐怕才刚开始。」<br>"+
+                    "<span style='color:gold'>—— 北境篇·血纹疑踪 完 ——</span><br>"+
+                    "<span style='color:#888'>巡守与实验体区域仍可重复刷取材料，纯化血晶可在炼丹界面制作。</span>",
+                unlocks:{flags:["bloodline_story_complete"]},locks_lines:["结案"]
+            })
+        }
+    });
+})();
+
+dialogues["任务阁学姐"].textlines["北境委托-兽群"] = new Textline({name:"【常驻委托】坚硬皮革×20 → 400贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:400:坚硬皮革=20"}});
+dialogues["任务阁学姐"].textlines["北境委托-硬角"] = new Textline({name:"【常驻委托】硬角碎片×10 → 500贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:500:硬角碎片=10"}});
+dialogues["任务阁学姐"].textlines["北境委托-黑水"] = new Textline({name:"【常驻委托】黑水沉渣×30 → 300贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:300:黑水沉渣=30"}});
+dialogues["任务阁学姐"].textlines["北境委托-矿物"] = new Textline({name:"【常驻委托】黑铁原矿×20 → 400贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:400:黑铁原矿=20"}});
+dialogues["任务阁学姐"].textlines["北境委托-魔晶"] = new Textline({name:"【常驻委托】魔化宝石×10 → 500贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:500:魔化宝石=10"}});
+dialogues["任务阁学姐"].textlines["北境委托-血纹"] = new Textline({name:"【常驻委托】血纹碎片×20 → 600贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:600:血纹碎片=20"}});
+dialogues["任务阁学姐"].textlines["北境委托-精粹"] = new Textline({name:"【常驻委托】污染精粹×10 → 800贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:800:污染精粹=10"}});
 
 export { dialogues, ma_off_chain, Dialogue, Textline };

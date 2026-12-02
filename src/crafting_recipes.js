@@ -2291,6 +2291,9 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
         {material_id: "晶化硬沼泽滕蔓", count: 2, result_id: "晶铁弓弦"}
     );
 
+    for (const [slot, count, result_id] of [["剑刃",3,"黑铁剑刃"],["短柄",2,"黑铁短柄"],["匕首刃",3,"黑铁匕锋"],["弓身",3,"黑铁弓身"],["弓弦",2,"黑铁弓弦"]]) {
+        forging_recipes.components[slot].materials.push({material_id:"黑铁锭",count,result_id});
+    }
     // ---- 5级（晶化铁）护甲：外甲用晶化铁锭 ----
     forging_recipes.components["头部外甲"].materials.push(
         {material_id: "晶化铁锭", count: 3, result_id: "晶铁头盔"}
@@ -2428,5 +2431,21 @@ export {recipes, get_recipe_xp_value}
         success_chance:[0.5,1],
         recipe_level:[1,10],
         recipe_skill:"Talismans"
+    });
+})();
+
+
+// 血纹精粹的重复净化：可在既有炼丹界面制作，不引入新养成体系。
+;(function(){
+    alchemy_recipes.items["纯化血晶"] = new ItemRecipe({
+        name:"纯化血晶", recipe_type:"material",
+        materials:[
+            {material_id:"血纹碎片",count:3},
+            {material_id:"污染精粹",count:2},
+            {material_id:"净化符",count:1},
+            {material_id:"清心丹",count:1}
+        ],
+        result:{result_id:"纯化血晶",count:1},
+        success_chance:[0.8,1], recipe_level:[12,18], recipe_skill:"Alchemy"
     });
 })();
