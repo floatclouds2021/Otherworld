@@ -598,10 +598,8 @@ class Textline {
 			"契约灵宠": new Textline({
                 is_unlocked: false,
                 name: "契约灵宠",
-                text: "你把命分了一半给它，它把力气借给你。<br>"+
-                      "<br><span style='color:#87CEFA'>【魔犀牛王】</span><br>"+
-                      "攻击 +5%　防御 +5%　生命上限 +10%<br>"+
-                      "<span style='color:#888'>（契约共享生命：它不会死，你也不会因为它死。）</span>",
+                text: "你把命分了一半给它，它把力气借给你。<br>",
+                unlocks: {spec:"pet_status"},
             }),			
         }
     });
@@ -5436,16 +5434,17 @@ class Textline {
         name:"灵宠契约",is_unlocked:false,starting_text:"查看魔犀牛王",ending_text:"关闭",
         textlines:{
             "介绍":new Textline({name:"（查看契约状态）",
-                text:"魔犀牛王因你的净化而自愿缔结契约。<br>原有属性加成保持：攻击/防御+5%，最大生命+10%。<br>可以选择一项辅助策略，随时切换。",
+                text:"魔犀牛王因你的净化而自愿缔结契约。<br>",
+                unlocks:{spec:"pet_status"},
             }),
             "守护":new Textline({name:"策略：犀王守护",
-                text:"魔犀牛王挡在你身前。守护策略：额外防御+5%。",
+                text:"",
                 unlocks:{spec:"pet_mode:guard"}}),
             "冲锋":new Textline({name:"策略：破岩冲锋",
-                text:"魔犀牛王蓄势待发。冲锋策略：额外攻击+3%。",
+                text:"",
                 unlocks:{spec:"pet_mode:charge"}}),
             "净化":new Textline({name:"策略：净化之角",
-                text:"犀牛王用恢复净化光泽的断角触碰你。净化策略：每30秒尝试削减一层重伤。",
+                text:"",
                 unlocks:{spec:"pet_mode:cleanse"}})
         }
     });
@@ -5580,5 +5579,131 @@ dialogues["任务阁学姐"].textlines["北境委托-矿物"] = new Textline({na
 dialogues["任务阁学姐"].textlines["北境委托-魔晶"] = new Textline({name:"【常驻委托】魔化宝石×10 → 500贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:500:魔化宝石=10"}});
 dialogues["任务阁学姐"].textlines["北境委托-血纹"] = new Textline({name:"【常驻委托】血纹碎片×20 → 600贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:600:血纹碎片=20"}});
 dialogues["任务阁学姐"].textlines["北境委托-精粹"] = new Textline({name:"【常驻委托】污染精粹×10 → 800贡献点",is_unlocked:false,text:"",unlocks:{spec:"repeat_turnin:800:污染精粹=10"}});
+
+
+// v0.13.0 北境篇·归途暗影：旧剧情证据返回学院，三个势力的调查必须各自完成。
+// 前情提要属于本篇首场；本版本终点将来可以改写成下一篇的前情提要。
+;(function(){
+    const flags = () => window.global_flags || {};
+    const visible = (line, predicate) => {
+        line.getDynamicVisibility = () => !line.is_finished && !!predicate(flags());
+        return line;
+    };
+    const recap = new Textline({
+        name:"【前情提要】北境案卷", is_unlocked:true,
+        text:"<b>【前情提要 · 北境篇】</b><br>"+
+            "你从未知平原一路来到主城，进入战斗学院，在新生赛中夺冠。<br>"+
+            "邪恶沼泽的精灵求援牵出【残图】与邪教；炼丹大会上，你和校长、丹盟、精灵一族联手布下诱饵，截获了指向『无光之门』的邪教令牌。<br>"+
+            "北上的地精火车遭遇兽潮，两场守卫战后，你在魔犀栖息地击败牛王并净化结契。<br>"+
+            "沿黑水追查，你在矿脉核心击败【蚀脉矿卫】；从货票找到血纹转运仓库的密封舱，在实验所击败【血纹术师·维萨尔】。<br>"+
+            "维萨尔留下的血纹核心、货运账册和一张无落款的密令都已封存，幕后主使与下一批货物的去向仍未知。<br>"+
+            "<span style='color:#e6d19c'>现在，带着证据回到学院，让三方给出答案。</span>",
+        unlocks:{flags:["return_shadow_recap_done"]},locks_lines:["前情提要"]
+    });
+    const convene = new Textline({
+        name:"（向校长呈交血纹卷宗，召集三方会审）",is_unlocked:false,
+        text:"韩墨白把矿脉拓片、血纹核心和货运账册一件件摆上长桌。<br>"+
+            "「矿卫是守门的，术师是执刀的；谁在背后安排了这场实验，还没找到。」<br>"+
+            "洛恩将幸存矿工的口供放在旁边，魔犀牛王则伏在门外，断角上的金光和桌上的血纹若有若无地呼应。<br>"+
+            "校长决定先不把风声传出去：「丹盟查生命蜕变，精灵商会查图与纹路，我留在学院比对封印记录。」<br>"+
+            "（下一步：前往主城【丹盟】找林大师、【精灵商会】找艾莉希尔，分别完成查证。）",
+        unlocks:{flags:["return_shadow_council_open"]},locks_lines:["召集会审"]
+    });
+    const conclude = new Textline({
+        name:"（三方合议：拼齐关于无光之门的线索）",is_unlocked:false,
+        text:"丹盟的试验表明，血纹把生命力强行推进到下一阶段，但会透支本源；那不是修炼突破，而是偷来的资格。<br>"+
+            "艾莉希尔展开残图，古老的门形纹路恰与邪教令牌上的刻印互相嵌合，却仍缺少另外两片地图。<br>"+
+            "韩墨白把密令贴在烛火下：「这不是目的地，是一条交接路线。旧驿道的邮标被刮过，商队在回主城的途中可能已经遭到截杀。」<br>"+
+            "【系统：检测到未登记的生命权限印记。匹配失败，来源不明。】<br>"+
+            "犀王的断角发出微弱金光，林大师提出稳定净化的培养方法——这次不必再用魔气逼迫它。<br>"+
+            "（解锁【归途旧驿道】调查；灵宠契约界面开放首次净化蜕变。）",
+        unlocks:{flags:["return_shadow_council_done","pet_awakening_unlocked"],locations:["归途旧驿道"],dialogues:["归途旧驿道调查"]},
+        locks_lines:["三方合议"]
+    });
+    const report = new Textline({
+        name:"（回学院复核无落款密函）",is_unlocked:false,
+        text:"旧驿道的密使已倒下。他随身携带的密函没有任何落款，只有一枚重叠的日蚀印记。<br>"+
+            "林大师确认印记周围没有正常灵力波动；艾莉希尔却在残图背面的旧字母中找到了对应的数字。<br>"+
+            "「这不是传送坐标，」韩墨白低声说，「是某座古代观星塔的观测记录编号。」<br>"+
+            "系统忽然自行弹出提示：<br>【检测到未知权限印记。】<br>【正在比对宿主生命特征……】<br>【部分条件已满足。】<br>"+
+            "【警告：该权限不属于当前系统记录。】<br>"+
+            "你意识到邪教追求的『提前获得资格』，与自己身上的系统可能有某种联系，但眼下证据还不足以解释。<br>"+
+            "你决定将密函交给三方分别封存副本，再循观星塔记录追查下一批货物。",
+        unlocks:{flags:["return_shadow_story_complete"]},locks_lines:["密函复核"]
+    });
+    const ending = new Textline({
+        name:"【当前版本终点】北境篇·归途暗影",is_unlocked:false,
+        text:"<b style='color:#ecd4a3'>—— 当前版本终点 · 北境篇《归途暗影》 ——</b><br>"+
+            "<b>已确认：</b>血纹是一条以损耗生命为代价的强制蜕变路径；残图与邪教令牌皆指向『无光之门』；被截的密函牵出了古代观星塔的记录。<br>"+
+            "<b>尚未查明：</b>密令真正的签发者、另外两块残图的下落、系统权限为何会与血纹印记共鸣。<br>"+
+            "<span style='color:#d9cba2'>未开放的观星塔与无光之门将在后续章节继续推进；当前可以培养魔犀、锻造装备并完成北境常驻委托。</span><br>"+
+            "（本条会保留用于回顾，下个剧情版本可改作【前情提要】，不会覆盖旧存档进度。）"
+    });
+    visible(recap, f=>f.bloodline_story_complete&&!f.return_shadow_recap_done);
+    visible(convene, f=>f.bloodline_story_complete&&f.return_shadow_recap_done&&!f.return_shadow_council_open);
+    visible(conclude, f=>f.return_shadow_council_open&&f.return_shadow_danmeng_done&&f.return_shadow_elf_done&&!f.return_shadow_council_done);
+    visible(report, f=>f.return_shadow_letter_found&&!f.return_shadow_story_complete);
+    // 章节结尾可反复阅读，日后换成下一章的前情提要不需要改存档字段。
+    ending.getDynamicVisibility = ()=>!!flags().return_shadow_story_complete;
+    dialogues["归途暗影·学院"] = new Dialogue({
+        name:"归途暗影·三方会审",is_unlocked:false,
+        starting_text:"归途暗影 · 议事厅",ending_text:"暂离议事厅",
+        textlines:{"前情提要":recap,"召集会审":convene,"三方合议":conclude,"密函复核":report,"当前版本终点":ending}
+    });
+    const dan = new Textline({
+        name:"（请林大师检查血纹核心的生命反应）",is_unlocked:false,
+        text:"林大师让你把血纹核心放在一圈清心阵纹中，先封住实验残留的侵蚀，再取出一缕活性纹路。<br>"+
+            "纹路竟然像极了突破境界时的灵力波动，但始终缺少稳定的一环。<br>"+
+            "「他们没有让人真正变强，」林大师合上记录，「只是提前透支了还没长成的命。难怪容器一旦失衡就会崩解。」<br>"+
+            "他又看了看伏在庭院里的犀王：「它被你净化过，倒是极少数稳定下来的活例。我能给它拟一套不用魔气的培养法。」<br>"+
+            "（丹盟完成一份证据分析，可返回学院合议。）",
+        unlocks:{flags:["return_shadow_danmeng_done"]},locks_lines:["血纹分析"]
+    });
+    visible(dan,f=>f.return_shadow_council_open&&!f.return_shadow_danmeng_done);
+    dialogues["归途暗影·丹盟"] = new Dialogue({name:"归途暗影·丹盟研究",is_unlocked:false,
+        starting_text:"请林大师复查核心",ending_text:"告辞",textlines:{"血纹分析":dan}});
+    const elf = new Textline({
+        name:"（和艾莉希尔核对残图与血纹）",is_unlocked:false,
+        text:"精灵商会的木桌上放着两张残图，边缘蒙着韩墨白的封印。艾莉希尔将血纹拓片移到图边，几道线条竟严丝合缝。<br>"+
+            "「像是开门的资格，不是钥匙。」她说，「四张残图如今才有两张，别急着找门。」<br>"+
+            "她又翻开商会封存的货运旧簿：「这道日蚀印，我在一封过期的驿站公函上见过。归途旧驿道这几日有不明车队活动。」<br>"+
+            "（精灵商会完成一份证据分析，可返回学院合议。）",
+        unlocks:{flags:["return_shadow_elf_done"]},locks_lines:["残图比对"]
+    });
+    visible(elf,f=>f.return_shadow_council_open&&!f.return_shadow_elf_done);
+    dialogues["归途暗影·精灵商会"] = new Dialogue({name:"归途暗影·精灵档案",is_unlocked:false,
+        starting_text:"核对精灵档案",ending_text:"收起残图",textlines:{"残图比对":elf}});
+    const road = new Textline({
+        name:"（调查驿道上的断轨和车辙）",is_unlocked:false,
+        text:"旧驿道斜坡上留着三道深车辙，一辆空车倒扣在草丛里。洛恩从辐条上抠出几枚被火漆裹住的铜钉。<br>"+
+            "犀王突然对着林影低吼。那里站着一名戴乌色面罩的信使，袖口有一条极淡的血纹。<br>"+
+            "「把你们手里的账本留下，我会让你们活着回学院。」他把封口的信筒塞入衣襟，拔出了短刃。<br>"+
+            "（解锁一次性挑战【归途旧驿道 - 影行密使】。）",
+        unlocks:{flags:["return_shadow_road_clue_found"],locations:["归途旧驿道 - 影行密使"]},locks_lines:["断轨调查"]
+    });
+    visible(road,f=>f.return_shadow_council_done&&!f.return_shadow_road_clue_found);
+    const letter = new Textline({
+        name:"（从密使身上取回封口信筒）",is_unlocked:false,
+        text:"你拆开信筒，里面只有一张印着日蚀纹样的密函，以及一段残缺的古老编号。<br>"+
+            "正文刻意避开了地点和人名，只写着『样本已回收，后续交接改由观测档案核验』。<br>"+
+            "洛恩指着信筒内壁的烧痕：「有人想把命令撕掉，结果只来得及烧去落款。」<br>"+
+            "你决定回【战斗学院】让三方复核这道印记。",
+        unlocks:{flags:["return_shadow_letter_found"],items:[{item_name:"无落款密函",count:1}]},locks_lines:["密函取回"]
+    });
+    visible(letter,f=>f.return_shadow_messenger_defeated&&!f.return_shadow_letter_found);
+    dialogues["归途旧驿道调查"] = new Dialogue({name:"归途旧驿道调查",is_unlocked:false,
+        starting_text:"调查驿道",ending_text:"停止调查",textlines:{"断轨调查":road,"密函取回":letter}});
+    // 保留原策略，蜕变为可选养成，不成为主线卡点。
+    const grow = new Textline({
+        name:"（首次净化蜕变：硬角×6、净化灵晶×2、污染精粹×6）",is_unlocked:false,
+        text:"林大师按三方会审结果配好的净化配方，就等你把材料凑齐。<br>",
+        unlocks:{spec:"pet_awakening"}
+    });
+    grow.getDynamicVisibility=()=>!!(flags().pet_contract&&flags().pet_awakening_unlocked&&!flags().pet_awakening_done);
+    dialogues["灵宠契约"].textlines["首次净化蜕变"] = grow;
+    dialogues["灵宠契约"].textlines["蜕变状态"] = new Textline({
+        name:"（查看灵宠培养进度）",text:"",unlocks:{spec:"pet_growth_status"}
+    });
+})();
 
 export { dialogues, ma_off_chain, Dialogue, Textline };

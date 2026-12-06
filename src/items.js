@@ -8750,6 +8750,15 @@ Object.keys(item_templates).forEach(id => {
     if (item_templates[id]) item_templates[id].no_sell = true;
 });
 
+
+// 归途暗影：一次性调查证据，保留在背包作为后续章节伏笔，不作为常驻兑换材料。
+item_templates["无落款密函"] = new OtherItem({
+    id:"无落款密函", name:"无落款密函",
+    description:"从归途旧驿道影行密使身上取得的旧纸，封口有日蚀印记，内侧只剩观测编号。需交三方会审。",
+    value:5000, image:"image/item/ancient_shard.png"
+});
+item_templates["无落款密函"].no_sell = true;
+
 export {
     item_templates, 
     Item, OtherItem, UsableItem, 

@@ -1861,7 +1861,8 @@ locations["矿山"].connected_locations.push({location: locations["矿山 - X"]}
 				alchemy: 0,
 			}
 		},
-		dialogues: ["查看系统词条","灵田种植","技能进化"],
+		// 契约后在两个系统空间共用同一个灵宠培养界面（原栖息地入口保留）。
+		dialogues: ["查看系统词条","灵田种植","技能进化","灵宠契约"],
 		traders: ["I级商城"],
     })
 
@@ -1886,7 +1887,8 @@ locations["矿山"].connected_locations.push({location: locations["矿山 - X"]}
                 alchemy: 2,
             }
 		},
-		dialogues: ["查看系统词条","灵田种植","技能进化"],
+		// 契约后在两个系统空间共用同一个灵宠培养界面（原栖息地入口保留）。
+		dialogues: ["查看系统词条","灵田种植","技能进化","灵宠契约"],
 		traders: ["II级商城"],
     })
 
@@ -7348,5 +7350,37 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
 })();
 
 //add actions
+
+
+// v0.13.0 归途暗影：封存证据后从主城调查归途驿道，未会审前不可进入。
+;(function(){
+    locations["归途旧驿道"] = new Location({
+        name:"归途旧驿道",is_unlocked:false,bgm:3,
+        description:"主城外一条久无人走的北上驿道。车辙折向林影，路边的旧驿牌上还留着被刮掉的徽记。",
+        dialogues:["归途旧驿道调查","旅途手记"],
+        connected_locations:[
+            {location:locations["主城"],custom_text:"返回主城"},
+            {location:locations["城外墓园"],custom_text:"前往城外墓园"},
+            {location:locations["空间锚点"],custom_text:"查看空间锚点地图"}
+        ]
+    });
+    locations["主城"].connected_locations.push({location:locations["归途旧驿道"],custom_text:"前往归途旧驿道调查"});
+    locations["城外墓园"].connected_locations.push({location:locations["归途旧驿道"],custom_text:"从墓园旁的小路前往旧驿道"});
+    locations["归途旧驿道 - 影行密使"] = new Challenge_zone({
+        name:"归途旧驿道 - 影行密使",is_unlocked:false,is_challenge:true,
+        description:"受命截断证据交接的暗影密使。击败之后才有机会调查他携带的无落款密函。",
+        enemy_count:1,enemies_list:["影行密使"],enemy_group_size:[1,1],rank:6120,bgm:3,
+        parent_location:locations["归途旧驿道"],first_reward:{xp:1600000},
+        repeatable_reward:{flags:["return_shadow_messenger_defeated"],textlines:[{dialogue:"归途旧驿道调查",lines:["密函取回"]}]}
+    });
+    locations["归途旧驿道"].connected_locations.push({location:locations["归途旧驿道 - 影行密使"],custom_text:"截住影行密使"});
+    // 玩家可从常用 NPC 地点找到本篇剧情，但所有线索都有独立 flag 阶段锁。
+    for(const [name,dialogue] of [
+        ["战斗学院","归途暗影·学院"],["丹盟","归途暗影·丹盟"],["主城","归途暗影·精灵商会"]
+    ]){
+        const loc=locations[name];
+        if(loc && !loc.dialogues.includes(dialogue)) loc.dialogues.push(dialogue);
+    }
+})();
 
 export {locations, location_types, get_location_type_penalty};

@@ -629,11 +629,12 @@ class TradeItem {
     ];	
     inventory_templates["Alchemy II"] = 
     [
-            new TradeItem({item_name: "凝元草种子", count: [80, 200]}),
-			new TradeItem({item_name: "雪参种子", count: [40, 120]}),
-			new TradeItem({item_name: "凝元草", count: [40, 120]}),
-			new TradeItem({item_name: "雪参", count: [20, 60]}),
-			new TradeItem({item_name: "大力参", count: [80, 100]}),
+            new TradeItem({item_name: "凝元草种子", count: [80, 300]}),
+			new TradeItem({item_name: "雪参种子", count: [40, 300]}),
+			new TradeItem({item_name: "凝元草", count: [40, 200]}),
+			new TradeItem({item_name: "雪参", count: [20, 200]}),
+			new TradeItem({item_name: "大力参", count: [80, 200]}),
+			new TradeItem({item_name: "清心丹", count: [100, 300]}),
     ];
     inventory_templates["Array"] = [
         new TradeItem({item_name: "阵旗", count: [80, 120]}),

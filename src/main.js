@@ -72,6 +72,7 @@ import { stances } from "./combat_stances.js";
 import { get_recipe_xp_value, recipes } from "./crafting_recipes.js";
 import { game_version, get_game_version } from "./game_version.js";
 import { ActiveEffect, effect_templates } from "./active_effects.js";
+import { openAnchorMap, closeAnchorMap } from "./anchor_map.js";
 
 window.add_bestiary_tooltip = add_bestiary_tooltip;
 window.clear_bestiary_tooltip = clear_bestiary_tooltip;
@@ -93,7 +94,7 @@ window.REALMS=[
 [6,"凡人境七层",12,300,600,"basic"],//0.1spd
 [7,"凡人境八层",14,350,700,"basic"],
 [8,"凡人境九层",16,400,800,"basic"],
-[9,"凡人境巅峰",18,450,900,"basic"],
+[9,"半步纳气境",18,450,900,"basic"],
 
 [10,"纳气境一层",550,120000,60000000,"terra"],
 [11,"纳气境二层",1000,250000,80000000,"terra"],
@@ -106,6 +107,7 @@ window.REALMS=[
 [18,"纳气境九层",72000,22500000,432e8,"terra"],
 [19,"纳气境巅峰",126000,32500000,1080e8,"terra"],
 
+//待定级别名称：褪凡，百炼
 [20,"天空级一阶",180000,1.2e8,10000e8,"sky"],//2e
 [21,"天空级二阶",550000,3e8,4e12,"sky"],//5e
 [22,"天空级三阶",1500000,10e8,16e12,"sky"],//15e
@@ -770,6 +772,7 @@ function option_uniform_textsize(option) {
 
 
 function change_location(location_name) {
+    if(location_name !== "空间锚点") closeAnchorMap();
 
 console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${locations[location_name]?.is_finished}, is_arena=${locations[location_name]?.is_arena}, current=${current_location?.name}`);
 	
@@ -794,6 +797,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     if(location_name === "主城" || location_name === "地精火车站") repair_train_unlock();
     if(location_name === "魔犀栖息地") repair_habitat_unlock();
     if(["魔犀栖息地","黑水溪谷"].includes(location_name)) ensure_blackwater_entrance();
+    if(["战斗学院", "丹盟", "主城", "归途旧驿道"].includes(location_name)) repair_return_shadow_unlocks();
     
 	if(location_name !== current_location?.name && location.is_finished && !location.is_arena) {
 		return;
@@ -826,6 +830,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     if("connected_locations" in current_location) { 
         // basically means it's a normal location and not a combat zone (as combat zone has only "parent")
         update_displayed_normal_location(current_location);
+        if(location_name === "空间锚点") openWorldAnchorMap();
 	} else { //so if entering combat zone
 		chara_cd = 0;
 		update_displayed_combat_location(current_location);
@@ -846,6 +851,18 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
 }
 
 window.change_location = change_location;
+function openWorldAnchorMap(){
+    if(current_location?.name !== "空间锚点" || !locations["空间锚点"]?.is_unlocked) return;
+    openAnchorMap({
+        locations,
+        travel: (name) => {
+            const target = locations[name];
+            if(!target?.is_unlocked || target.is_finished || !Array.isArray(target.connected_locations)) return;
+            change_location(name);
+        }
+    });
+}
+window.openWorldAnchorMap = openWorldAnchorMap;
 
 // ====================== 旅行进度条 ======================
 let current_traveling = null;
@@ -1409,6 +1426,7 @@ function enough_time_for_earnings(selected_job) {
 function start_dialogue(dialogue_key) {
     current_dialogue = dialogue_key;
     if(dialogue_key === "魔犀栖息地" || dialogue_key === "黑水矿脉") ensure_blackwater_entrance();
+    if(dialogue_key.startsWith("归途") || dialogue_key === "灵宠契约") repair_return_shadow_unlocks();
     if(dialogue_key === "任务阁学姐") {
         const lines = dialogues[dialogue_key].textlines;
         lines["北境委托-兽群"].is_unlocked = !!locations["魔犀栖息地"]?.is_unlocked;
@@ -2153,7 +2171,14 @@ function textline_special(t_key){
 		else if(t_key === "train_to_habitat"){ train_to_habitat(); }
 		else if(t_key === "habitat_purify"){ habitat_purify(); }
 		else if(t_key === "pet_contract"){ pet_contract(); }
-        else if(t_key.startsWith("pet_mode:")){ set_pet_mode(t_key.substring(9)); }
+        else if(t_key === "pet_status"){ displayed_text += pet_contract_status(); }
+        else if(t_key === "pet_growth_status"){ displayed_text += pet_growth_status(); }
+        else if(t_key.startsWith("pet_mode:")){
+            const mode = t_key.substring(9);
+            set_pet_mode(mode);
+            displayed_text += pet_strategy_status(mode);
+        }
+        else if(t_key === "pet_awakening"){ displayed_text += pet_awakening(); }
 		else if(t_key.startsWith("skill_evo:")){
 			// ★ v0.11 技能进化：status / buy_money / buy_kills / reset / add:<节点>
 			const evo_cmd = t_key.substring("skill_evo:".length);
@@ -3169,15 +3194,121 @@ function habitat_purify(){
     }
 }
 
-/** 契约灵宠：攻击/防御 +5%、生命上限 +10%（跟存档走） */
+// v0.13.2：灵宠属性、能力与说明共用配置。后续蜕变按顺序追加至 PET_GROWTH_STAGES。
+const PET_BASE_MULTIPLIERS = {attack_power:1.05, defense:1.05, max_health:1.10};
+const PET_BASE_CLEANSE_INTERVAL = 30;
+const PET_STRATEGIES = {
+    guard: {name:"犀王守护", flavor:"魔犀牛王挡在你身前。", multipliers:{defense:1.05}},
+    charge: {name:"破岩冲锋", flavor:"魔犀牛王蓄势待发。", multipliers:{attack_power:1.03}},
+    cleanse: {name:"净化之角", flavor:"犀牛王用恢复净化光泽的断角触碰你。", multipliers:{}}
+};
+const PET_GROWTH_STAGES = [
+    {
+        name:"首次净化蜕变",
+        done_flag:"pet_awakening_done",
+        require_flag:"return_shadow_council_done",
+        unlock_hint:"完成归途暗影的三方合议后开放。",
+        materials:[["硬角碎片",6],["净化灵晶",2],["污染精粹",6]],
+        multipliers:{attack_power:1.01, defense:1.02, max_health:1.02},
+        cleanse_interval:24,
+    },
+];
+
+function get_pet_profile(mode = global_flags.pet_mode || "guard"){
+    const multipliers = {...PET_BASE_MULTIPLIERS};
+    const strategy = Object.prototype.hasOwnProperty.call(PET_STRATEGIES, mode) ? PET_STRATEGIES[mode] : undefined;
+    const completed = [];
+    let cleanse_interval = PET_BASE_CLEANSE_INTERVAL;
+    const multiply = factors => {
+        Object.keys(factors).forEach(key => {
+            multipliers[key] = (multipliers[key] ?? 1) * factors[key];
+        });
+    };
+    if(strategy) multiply(strategy.multipliers);
+    for(const stage of PET_GROWTH_STAGES){
+        if(!global_flags[stage.done_flag]) continue;
+        multiply(stage.multipliers);
+        if(stage.cleanse_interval != null) cleanse_interval = stage.cleanse_interval;
+        completed.push(stage);
+    }
+    return {mode, strategy, multipliers, cleanse_interval, completed};
+}
+
+function format_pet_multipliers(multipliers){
+    const names = {attack_power:"攻击", defense:"防御", max_health:"生命上限"};
+    return Object.entries(multipliers).map(([key, value]) => {
+        const percent = Number(((value - 1) * 100).toFixed(4));
+        return `${names[key] || key} ${percent >= 0 ? "+" : ""}${percent}%`;
+    }).join("　");
+}
+
+function pet_strategy_ability(profile){
+    if(profile.mode === "cleanse")
+        return `重伤存在时，每累计${profile.cleanse_interval}秒尝试削减一层重伤。`;
+    if(profile.strategy)
+        return `额外乘算：${format_pet_multipliers(profile.strategy.multipliers)}。`;
+    return "无额外策略加成。";
+}
+
+function pet_growth_effect_text(stage, previous_interval){
+    let text = `永久额外乘算：${format_pet_multipliers(stage.multipliers)}。`;
+    if(stage.cleanse_interval != null && stage.cleanse_interval !== previous_interval)
+        text += `<br>能力强化：净化策略削减重伤的间隔由${previous_interval}秒缩短到${stage.cleanse_interval}秒。`;
+    return text;
+}
+
+function pet_current_bonus_text(profile){
+    let text = `<br><b>【当前契约总加成】</b><br>${format_pet_multipliers(profile.multipliers)}`;
+    // 总加成已经包含基础契约、当前策略和所有已完成的蜕变，以下只作来源说明。
+    text += `<br><span style='color:#a8b6ad'>（以上为灵宠自身的乘算总加成，已包含当前策略和已完成的蜕变。）</span>`;
+    if(profile.completed.length){
+        text += `<br><b>【已完成培养】</b>`;
+        for(const stage of profile.completed)
+            text += `<br>${stage.name}：${format_pet_multipliers(stage.multipliers)}（永久额外乘算）`;
+    }
+    return text;
+}
+
+function pet_contract_status(){
+    if(!global_flags.pet_contract) return "尚未缔结灵宠契约。";
+    const profile = get_pet_profile();
+    return `<b>【魔犀牛王】</b><br>基础契约：${format_pet_multipliers(PET_BASE_MULTIPLIERS)}<br>`+
+        `当前策略：${profile.strategy?.name || "未选择"}<br>${pet_strategy_ability(profile)}`+
+        pet_current_bonus_text(profile)+
+        "<br>可随时切换辅助策略。<br><span style='color:#a8b6ad'>（契约共享生命：它不会死，你也不会因为它死。）</span>";
+}
+
+function pet_strategy_status(mode){
+    if(!global_flags.pet_contract) return "尚未缔结灵宠契约。";
+    const profile = get_pet_profile(mode);
+    return `${profile.strategy?.flavor || ""}<br><b>当前策略：${profile.strategy?.name || "未选择"}</b><br>`+
+        pet_strategy_ability(profile)+pet_current_bonus_text(profile);
+}
+
+function pet_growth_status(){
+    if(!global_flags.pet_contract) return "尚未缔结灵宠契约。";
+    let text = "可选择守护、冲锋或净化三种辅助策略。";
+    let previous_interval = PET_BASE_CLEANSE_INTERVAL;
+    for(const stage of PET_GROWTH_STAGES){
+        text += `<br><br><b>【${stage.name}】</b><br>`;
+        if(global_flags[stage.done_flag]){
+            text += `<span style='color:#9edb9b'>已完成${stage.name}。</span><br>`;
+            text += pet_growth_effect_text(stage, previous_interval);
+        } else {
+            text += `尚未完成。<br>${stage.name}需${stage.materials.map(([id,amount]) => `${id}×${amount}`).join("、")}。<br>`;
+            text += "完成后："+pet_growth_effect_text(stage, previous_interval);
+            if(stage.require_flag && !global_flags[stage.require_flag])
+                text += `<br>${stage.unlock_hint}`;
+        }
+        if(stage.cleanse_interval != null) previous_interval = stage.cleanse_interval;
+    }
+    return text;
+}
+
+/** 契约灵宠：基础、策略和已完成的蜕变均独立乘算（跟存档走） */
 function apply_pet_bonus(){
     if(!global_flags.pet_contract) return;
-    const mode = global_flags.pet_mode || "guard";
-    character.stats.multiplier.pet = {
-        attack_power: 1.05 * (mode === "charge" ? 1.03 : 1),
-        defense: 1.05 * (mode === "guard" ? 1.05 : 1),
-        max_health: 1.10,
-    };
+    character.stats.multiplier.pet = get_pet_profile().multipliers;
     if(dialogues["灵宠契约"]) dialogues["灵宠契约"].is_unlocked = true;
     ensure_blackwater_entrance();
     // 老档补：已经契约过但系统词条还没解锁
@@ -3189,9 +3320,27 @@ function apply_pet_bonus(){
 let pet_cleanse_ticks = 0;
 function in_game_pet_cleanse_tick(){
     pet_cleanse_ticks += 1;
-    if(pet_cleanse_ticks < 30) return false;
+    if(pet_cleanse_ticks < get_pet_profile("cleanse").cleanse_interval) return false;
     pet_cleanse_ticks = 0;
     return true;
+}
+
+function pet_awakening(){
+    const stage = PET_GROWTH_STAGES[0];
+    if(!global_flags.pet_contract || !global_flags[stage.require_flag])
+        return "<br>林大师尚未完成对血纹的分析，灵宠仍需稳定观察。<br>";
+    if(global_flags[stage.done_flag]) return "<br>魔犀牛王已完成净化蜕变，无须再次消耗材料。<br>";
+    // 所有材料均可在旧北境循环获得；绝不消耗唯一的血纹核心。
+    const needs = stage.materials;
+    const missing = needs.filter(([id,amount]) => (character.inventory[`{"id":"${id}"}`]?.count || 0) < amount);
+    if(missing.length) return "<br>蜕变材料不足：" + missing.map(([id,amount]) =>
+        `${id} ${character.inventory[`{"id":"${id}"}`]?.count || 0}/${amount}`).join("、") + "。<br>";
+    remove_from_character_inventory(needs.map(([id,amount])=>({item_key:`{"id":"${id}"}`,item_count:amount})));
+    global_flags[stage.done_flag] = true;
+    apply_pet_bonus();
+    log_message("灵宠·魔犀牛王完成首次净化蜕变！", "activity_unlocked");
+    return "<br><b>【魔犀牛王·净化蜕变】</b>断角的金色纹路终于稳定。<br>"+
+        pet_growth_effect_text(stage, PET_BASE_CLEANSE_INTERVAL)+"<br>";
 }
 
 function set_pet_mode(mode){
@@ -3342,6 +3491,33 @@ function repair_bloodline_unlocks() {
     if(global_flags.bloodline_boss_defeated) line("血纹实验记录", "结案");
 }
 
+
+/**
+ * v0.13.0 归途暗影：补齐旧存档里新章节的对话/地图状态。
+ * 不自动完成调查，也不提前解锁未完成的阶段；旧档无需重新击杀维萨尔。
+ */
+function repair_return_shadow_unlocks(){
+    if(!global_flags.bloodline_story_complete) return;
+    const academy = dialogues["归途暗影·学院"];
+    const dan = dialogues["归途暗影·丹盟"];
+    const elf = dialogues["归途暗影·精灵商会"];
+    const road = dialogues["归途旧驿道调查"];
+    if(academy) academy.is_unlocked = true;
+    if(global_flags.return_shadow_council_open){
+        if(dan) dan.is_unlocked = true;
+        if(elf) elf.is_unlocked = true;
+    }
+    if(global_flags.return_shadow_council_done){
+        if(locations["归途旧驿道"]) locations["归途旧驿道"].is_unlocked = true;
+        if(road) road.is_unlocked = true;
+        if(global_flags.pet_contract && dialogues["灵宠契约"])
+            dialogues["灵宠契约"].is_unlocked = true;
+    }
+    if(global_flags.return_shadow_road_clue_found && locations["归途旧驿道 - 影行密使"] &&
+       !locations["归途旧驿道 - 影行密使"].is_finished){
+        locations["归途旧驿道 - 影行密使"].is_unlocked = true;
+    }
+}
 
 /**
  * ★ v0.10 可重复委托 + v0.11 批量交付：手里够几份就一次交几份
@@ -3609,7 +3785,26 @@ function quest_hint_main_text(){
     if(!global_flags.bloodline_story_complete){
         return hint("维萨尔已经倒下。回【血纹实验所】清点证据、封存血纹核心，结束北境·血纹疑踪。");
     }
-    return hint("【北境·血纹疑踪】已完成。可以重复刷仓库巡守和实验所外围，净化精粹制作【纯化血晶】；邪教的真正幕后源头仍未查明。");
+    // 归途暗影：依次提示重要调查与 Boss 战，不把刷怪任务插进主线条件。
+    if(!global_flags.return_shadow_recap_done)
+        return hint("【北境篇·归途暗影】已开启。回【战斗学院】，打开【归途暗影·三方会审】，先阅读【前情提要】。");
+    if(!global_flags.return_shadow_council_open)
+        return hint("阅读前情提要后，在【战斗学院】找校长召开三方会审，交付血纹核心、货运账册和矿洞拓片。");
+    if(!global_flags.return_shadow_danmeng_done)
+        return hint("先回【主城·丹盟】找林大师，调查血纹是否能绕过正常的生命蜕变和境界瓶颈。");
+    if(!global_flags.return_shadow_elf_done)
+        return hint("接着去【主城·精灵商会】找艾莉希尔，核对血纹与残图、无光之门刻印的关系。");
+    if(!global_flags.return_shadow_council_done)
+        return hint("丹盟与精灵证据已齐，回【战斗学院】与校长完成【三方合议】，确认归途调查路线。");
+    if(!global_flags.return_shadow_road_clue_found)
+        return hint("前往【归途旧驿道】，调查断轨和车辙，寻找被截断的货运交接线索。灵宠可选做第一次净化蜕变。");
+    if(!global_flags.return_shadow_messenger_defeated)
+        return hint("旧驿道发现敌人，挑战【归途旧驿道 - 影行密使】，夺回被封存的密函。");
+    if(!global_flags.return_shadow_letter_found)
+        return hint("影行密使已败。留在【归途旧驿道】，调查【封口信筒】取得无落款密函。");
+    if(!global_flags.return_shadow_story_complete)
+        return hint("带【无落款密函】回【战斗学院】，请校长、林大师和艾莉希尔进行最后的【密函复核】。");
+    return hint("——【当前版本终点 · 北境篇《归途暗影》】——<br>三方已经确认古代观星塔线索，尚未找到真正的无光之门。可以在学院回看终点记录，继续完成北境委托和魔犀净化蜕变。");
 }
 
 /**
@@ -7632,6 +7827,7 @@ function load(save_data) {
     }
 	
     repair_bloodline_unlocks();
+    repair_return_shadow_unlocks();
     update_quests();
 	// 技能进化：按存档里的加点重算属性桶
 	skill_evo_recalc();
@@ -9772,7 +9968,7 @@ function update() {
         // ===== 生命恢复平衡 v1：轮回技能与存档属性不变 =====
         const regen_sealed = active_effects["禁疗"] != undefined;
         const wound_eff = active_effects["重伤"];
-        // 契约灵宠：净化之角，每30个基础tick清除一层重伤
+        // 契约灵宠：净化之角，按当前培养阶段的间隔削减一层重伤
         if(global_flags.pet_contract && global_flags.pet_mode === "cleanse"
             && wound_eff && in_game_pet_cleanse_tick() ) {
             wound_eff.stacks = Math.max(0, (wound_eff.stacks || 1) - 1);
@@ -10625,7 +10821,7 @@ export { current_enemies, can_work,
         skill_evo_status, skill_evo_buy, skill_evo_add, skill_evo_reset,
         skill_evo_recalc, skill_evo_next_cost, SKILL_EVO_NODES,
         repair_skill_evo_unlock, refresh_skill_evo_labels, enemy_killcount,
-        repair_train_unlock,
+        repair_train_unlock, repair_return_shadow_unlocks, pet_awakening,
         // ★ v0.11 批次① 火车剧情（供调试/测试调用）
         train_board_enter, train_alarm_start, train_arrive_finish,
         train_to_habitat, habitat_purify, pet_contract, apply_pet_bonus,

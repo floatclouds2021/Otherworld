@@ -1557,7 +1557,10 @@ function update_displayed_normal_location(location) {
     ////////////////////////////////////
     //add buttons for starting dialogues
 
+    // 系统空间的灵宠入口独立显示，避免被多个对话折叠进通用交谈菜单。
+    const isPetCareHub = location.name === "系统空间" || location.name === "系统空间2";
 	const available_dialogues = (location.dialogues ?? []).filter(dialogue => {
+        if(isPetCareHub && dialogue === "灵宠契约") return false;
 		const d = dialogues[dialogue];
 		if(!d || !d.is_unlocked || d.is_finished) {
 			return false;
@@ -1589,6 +1592,16 @@ function update_displayed_normal_location(location) {
     } else if (available_dialogues.length <= 2) {
         //there's only 1 -> put it in overall location choice list
         action_div.append(...create_location_choices({location: location, category: "talk"}));
+    }
+
+    // 只在契约后提供快捷入口；打开的是栖息地原有的同一套策略与培养逻辑。
+    if(isPetCareHub && global_flags.pet_contract && dialogues["灵宠契约"]) {
+        const petCareButton = document.createElement("div");
+        petCareButton.classList.add("start_dialogue");
+        petCareButton.innerHTML = '<i class="material-icons">pets</i> 灵宠培养 · 魔犀牛王';
+        petCareButton.setAttribute("data-dialogue", "灵宠契约");
+        petCareButton.setAttribute("onclick", "start_dialogue(this.getAttribute('data-dialogue'));");
+        action_div.appendChild(petCareButton);
     }
 
     /////////////////////////
@@ -1708,7 +1721,14 @@ function update_displayed_normal_location(location) {
 			&& !entry.location.is_challenge;
 	});
 	
-    if(available_locations.length > 3 && (location.sleeping + available_trainings.length + available_jobs.length +  available_traders.length + available_dialogues.length) > 2) {
+    if(location.name === "空间锚点") {
+        // 锚点专用世界图代替长串地点按钮；只有已解锁的安全地点会出现在传送选项中。
+        const mapButton = document.createElement("div");
+        mapButton.classList.add("location_choices", "travel_normal");
+        mapButton.textContent = "🗺 查看空间锚点地图 · 点击已探索地点传送";
+        mapButton.setAttribute("onclick", "openWorldAnchorMap()");
+        action_div.appendChild(mapButton);
+    } else if(available_locations.length > 3 && (location.sleeping + available_trainings.length + available_jobs.length +  available_traders.length + available_dialogues.length) > 2) {
         const locations_button = document.createElement("div");
         locations_button.setAttribute("data-location", location.name);
         locations_button.classList.add("location_choices");
@@ -1744,6 +1764,7 @@ function create_location_choices({location, category, add_icons = true, is_comba
     
 	if(category === "talk") {
 		for(let i = 0; i < location.dialogues.length; i++) { 
+            if((location.name === "系统空间" || location.name === "系统空间2") && location.dialogues[i] === "灵宠契约") continue; // 由上层快捷入口处理
 			if(!dialogues[location.dialogues[i]].is_unlocked || dialogues[location.dialogues[i]].is_finished) { //skip if dialogue is not available
 				continue;
 			} 
@@ -3096,11 +3117,20 @@ function update_stat_description(stat) {
     });
     Object.keys(character.stats.multiplier).forEach(stat_type => {
         if(character.stats.multiplier[stat_type][stat] && character.stats.multiplier[stat_type][stat] !== 1) {
-            target.innerHTML += `<br>${BreakDownMap[stat_type]}: x${format_number(character.stats.multiplier[stat_type][stat])}`;
+            target.innerHTML += `<br>${BreakDownMap[stat_type] || stat_type}: x${format_number(character.stats.multiplier[stat_type][stat])}`;
         }
     });
-    
-
+    // 剑心已经乘入【技能】倍率，此处只是把来源拆开显示，绝不重复计算。
+    if(["attack_power", "defense", "agility", "max_health"].includes(stat)) {
+        const w = character.equipment.weapon;
+        const isUmbrella = !!w?.traits?.some(t => t?.name === "umbrella");
+        const isSword = w?.weapon_type === "sword";
+        if(window.global_flags?.is_sword_heart_unlocked && (isSword || isUmbrella)) {
+            const swordLevel = (skills["Swords"]?.current_level || 0) + (character.skill_evo_levels?.Swords || 0);
+            const percent = (swordLevel * 0.5).toFixed(1);
+            target.innerHTML += `<br><span style="color:#b3eedb">↳ 剑心补正：+${percent}%（${isUmbrella && !isSword ? "千机伞兼容" : "持剑"}，已计入技能倍率）</span>`;
+        }
+    }
     return;
 }
 
@@ -4367,7 +4397,7 @@ function clear_bestiary() {
 // 北境怪物手册分组：血纹篇新增敌人时继续登记于此。
 const northern_bestiary_enemies = new Set([
     "魔化硬角犀牛", "魔犀牛王", "腐化水蜥", "失控采矿傀儡", "蚀脉矿卫",
-    "邪教巡守", "血纹傀儡", "污染实验体", "血纹术师·维萨尔"
+    "邪教巡守", "血纹傀儡", "污染实验体", "血纹术师·维萨尔", "影行密使"
 ]);
 
 function add_bestiary_zones(enemy_name)

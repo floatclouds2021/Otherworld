@@ -10382,4 +10382,18 @@ C3 862'6757'1272          /1395'8386'2445         exp
     });
 })();
 
+
+// 归途暗影篇首位剧情密使：仅使用原有已稳定的冲锋特技，不修改战斗底层。
+;(function(){
+    enemy_templates["影行密使"] = new Enemy({
+        name:"影行密使",description:"截杀旧驿道信使的暗面执事。携带无落款密函，试图在三方会审前湮灭转运记录。",
+        rank:6120,xp_value:1600000,image:"image/boss/B4103.png",
+        realm:"<span class=realm_basic><b>纳气境八层</b></span>",
+        size:"medium",tags:["living","human"],spec:[90],
+        // v0.13.1：缩短密使战的消耗时间，保留冲锋、输出与攻速不变。
+        stats:{health:32000000,attack:950000,agility:170000,attack_speed:1.06,defense:78000},
+        loot_list:[{item_name:"血纹碎片",chance:2},{item_name:"污染精粹",chance:2}]
+    });
+})();
+
 export {Enemy, enemy_templates, enemy_killcount};

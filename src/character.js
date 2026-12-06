@@ -693,7 +693,11 @@ character.stats.add_weapon_type_bonuses = function() {
                 }
                 //character.stats.multiplier.skills.attack_points = skills[weapon_type_to_skill[character.equipment.weapon.weapon_type]].get_coefficient()**0.3333;
         }
-		if(character.equipment.weapon?.weapon_type === "sword" && window.global_flags?.is_sword_heart_unlocked) {
+		// 【千机伞】的 weapon_type 仍是实际武器类型；带伞词条也应享受剑心被动。
+		const weapon = character.equipment.weapon;
+		const countsAsSword = weapon?.weapon_type === "sword" ||
+			!!weapon?.traits?.some(trait => trait?.name === "umbrella");
+		if(countsAsSword && window.global_flags?.is_sword_heart_unlocked) {
 			const lv = skills["Swords"].current_level + (character.skill_evo_levels?.Swords || 0);
 			const mul = 1 + lv * 0.005; // 每级+0.5%
 			character.stats.multiplier.skills.attack_power = (character.stats.multiplier.skills.attack_power || 1) * mul;

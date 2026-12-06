@@ -1216,7 +1216,7 @@ function format_skill_rewards(milestone){
 											const lv = skills["Swords"].current_level + evo_lv;
 											const bonus = (lv * 0.5).toFixed(1);
 											const evo_bonus = (evo_lv * 0.5).toFixed(1);
-											desc += `<br><span style="color:cyan">【剑心】</span>装备剑时，全属性 +${bonus}%。`;
+											desc += `<br><span style="color:cyan">【剑心】</span>装备剑或带【伞】词条时，全属性 +${bonus}%（已计入面板）。`;
 											desc += `<br><span style="color:#888">技能树加成：+${evo_bonus}%（已计入上面的数值）</span>`;
 										}
 										return desc;
