@@ -565,6 +565,76 @@ function enemyIncomingDamage(target, rawDamage) {
     return Math.ceil(dmg * 10) / 10;
 }
 
+/**
+ * v0.14.1【95·适应·星核耗散】
+ * 仅对战斗运行中的星阙实例生效，旧档不存敌方临时层数，绝不影响其他 Boss。
+ * 1 阶(>70%)坚阵：防御×1.05；2 阶(35～70%)灵敏：敏捷×1.12；
+ * 3 阶(<=35%)破釜：攻击×1.25，防御×0.68。
+ * 每累计5次自身行动，防御额外-10%，最多5层；尝试召唤1名脆弱护卫。
+ */
+function updateStarGateAdaptation(boss) {
+    if(!boss?.stats || !boss?.spec?.includes(95)) return;
+    if(!boss.star_gate_state) boss.star_gate_state = {
+        base_defense: boss.stats.defense, base_attack: boss.stats.attack,
+        base_agility: boss.stats.agility, phase:0, stacks:0, summons:0, turns:0
+    };
+    const state = boss.star_gate_state;
+    const hpRatio = Math.max(0, boss.stats.health / Math.max(1, boss.stats.max_health));
+    const phase = hpRatio > 0.70 ? 1 : hpRatio > 0.35 ? 2 : 3;
+    boss.stats.defense = Math.round(state.base_defense
+        * [0,1.05,0.93,0.68][phase] * (1 - 0.10 * state.stacks));
+    boss.stats.agility = Math.round(state.base_agility * (phase === 2 ? 1.12 : 1));
+    boss.stats.attack = Math.round(state.base_attack * (phase === 3 ? 1.25 : 1));
+    if(state.phase !== phase) {
+        state.phase = phase;
+        const description = ["", "Ⅰ·坚阵核验", "Ⅱ·镜步灵敏", "Ⅲ·破釜强攻"][phase];
+        log_message(`【适应】星阙切换至${description}。`, "enemy_enhanced");
+        if(current_enemies?.includes(boss)) update_displayed_enemies();
+    }
+}
+function starGateEnergyTurn(boss, round) {
+    if(!boss?.is_alive || !boss?.stats || !boss.spec.includes(95)) return;
+    if(!Number.isInteger(round) || round <= 0 || round % 5 !== 0) return;
+    updateStarGateAdaptation(boss);
+    const state = boss.star_gate_state;
+    if(state.turns === round) return; // 多次攻击不能叠加同一回合的耗能
+    state.turns = round;
+    state.stacks = Math.min(5, state.stacks + 1);
+    updateStarGateAdaptation(boss);
+    log_message(`【星核耗散】能量消耗 ${state.stacks}/5 层，星阙基础防御额外降低 ${state.stacks * 10}%！`,"enemy_enhanced");
+    // 活着的总人数 <=3（Boss + 最多2个随从）；整场召唤最多4次，杜绝刷怪无限拖战。
+    const living = current_enemies?.filter(e => e && e.is_alive && e.stats).length || 0;
+    if(current_location?.name === "无光之门 - 守门者"
+       && state.summons < 4 && living < 3 && current_enemies.length < 8) {
+        const template = enemy_templates["星核余响"];
+        if(template) {
+            const summon = new Enemy({
+                name:template.name,description:template.description,xp_value:template.xp_value,
+                stats:{...template.stats,health:template.stats.health},rank:template.rank,
+                loot_list:template.loot_list,spec:[...template.spec],realm:template.realm,
+                image:template.image,size:template.size,add_to_bestiary:false
+            });
+            summon.is_alive = true;
+            summon.pos = current_enemies.length;
+            const id = summon.pos;
+            current_enemies.push(summon);
+            enemy_attack_cooldowns[id] = 1 / summon.stats.attack_speed;
+            enemy_timer_variance_accumulator[id] = 0;
+            enemy_timer_adjustment[id] = 0;
+            enemy_timers[id] = [Date.now(),Date.now()];
+            state.summons += 1;
+            log_message(`【星核召唤】星阙释放余能，第${state.summons}只【星核余响】入场！`,"enemy_enhanced");
+            update_displayed_enemies();
+            update_displayed_health_of_enemies();
+            do_enemy_attack_loop(id,0,1,true);
+        }
+    } else if(state.summons < 4 && living >= 3) {
+        log_message("【星核召唤】已有两名护卫在场，本次只耗能、不再增加敌人。","enemy_enhanced");
+    }
+    update_displayed_enemies();
+    update_displayed_health_of_enemies();
+}
+
 /** ★ v0.10 时封：当前应处的层数（战斗中每10秒一层，最多4层） */
 function timesealStacks() {
     if(!heroHasTrait("timeseal") || !combat_started_at) return 0;
@@ -798,6 +868,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     if(location_name === "魔犀栖息地") repair_habitat_unlock();
     if(["魔犀栖息地","黑水溪谷"].includes(location_name)) ensure_blackwater_entrance();
     if(["战斗学院", "丹盟", "主城", "归途旧驿道"].includes(location_name)) repair_return_shadow_unlocks();
+    if(["战斗学院","归途旧驿道","古代观星台","失落回廊"].includes(location_name)) repair_observatory_unlocks();
     
 	if(location_name !== current_location?.name && location.is_finished && !location.is_arena) {
 		return;
@@ -1427,6 +1498,7 @@ function start_dialogue(dialogue_key) {
     current_dialogue = dialogue_key;
     if(dialogue_key === "魔犀栖息地" || dialogue_key === "黑水矿脉") ensure_blackwater_entrance();
     if(dialogue_key.startsWith("归途") || dialogue_key === "灵宠契约") repair_return_shadow_unlocks();
+    if(dialogue_key.startsWith("观星") || dialogue_key === "失落回廊调查") repair_observatory_unlocks();
     if(dialogue_key === "任务阁学姐") {
         const lines = dialogues[dialogue_key].textlines;
         lines["北境委托-兽群"].is_unlocked = !!locations["魔犀栖息地"]?.is_unlocked;
@@ -1436,6 +1508,12 @@ function start_dialogue(dialogue_key) {
         lines["北境委托-魔晶"].is_unlocked = !!locations["黑水溪谷"]?.is_unlocked;
         lines["北境委托-血纹"].is_unlocked = !!locations["血纹转运仓库"]?.is_unlocked;
         lines["北境委托-精粹"].is_unlocked = !!locations["血纹转运仓库"]?.is_unlocked;
+        lines["观星委托-星砂"].is_unlocked = !!locations["古代观星台 - 断阶哨道"]?.is_unlocked;
+        lines["观星委托-铜片"].is_unlocked = !!locations["古代观星台 - 破碎观测室"]?.is_unlocked;
+        lines["观星委托-棱晶"].is_unlocked = !!locations["失落回廊 - 折光镜廊"]?.is_unlocked;
+        lines["观星委托-齿片"].is_unlocked = !!locations["古代观星台 - 星盘内环"]?.is_unlocked;
+        lines["观星委托-残阵"].is_unlocked = !!locations["失落回廊 - 入口残阵"]?.is_unlocked;
+        lines["观星委托-铭片"].is_unlocked = !!locations["失落回廊 - 门前庭"]?.is_unlocked;
     }
     // ★ v0.12.1 打开大会对话前先修一次：把"条件已经满足但被旧版本锁掉"的选项放回来
     if(dialogue_key === "炼丹大会事务") repair_meet_dialogue();
@@ -2837,6 +2915,7 @@ function set_new_combat({enemies} = {}) {
         //console.log("标记了第",id,"位敌人")
     }
     clear_all_enemy_attack_loops();
+    for(const enemy of current_enemies) updateStarGateAdaptation(enemy);
     apply_weapon_spawn_traits();   // ★ 新增，放在这里
     let character_attack_cooldown = 1/(character.stats.full.attack_speed);
     enemy_attack_cooldowns = [...current_enemies.map(x => 1/x.stats.attack_speed)];
@@ -3519,6 +3598,48 @@ function repair_return_shadow_unlocks(){
     }
 }
 
+
+/**
+ * v0.14.0 观星遗痕：只从已记录的调查/首通 flag 补出对应入口。
+ * 旧档不需重新击败影行密使；不自动完成对话，不解锁真正的无光之门。
+ */
+function repair_observatory_unlocks(){
+    if(!global_flags.return_shadow_story_complete) return;
+    const academy = dialogues["观星篇·学院"];
+    if(academy) academy.is_unlocked = true;
+    const unlock = (name) => {
+        const loc = locations[name];
+        if(loc) loc.is_unlocked = true; // 读档兼容不刷重复解锁消息或重入当前地点
+    };
+    const unlockTalk = name => {
+        if(dialogues[name]) dialogues[name].is_unlocked = true;
+    };
+    if(global_flags.observatory_route_authorized){
+        unlock("古代观星台");
+        unlock("古代观星台 - 断阶哨道");
+        unlockTalk("观星台调查");
+    }
+    if(global_flags.observatory_entrance_inspected)
+        unlock("古代观星台 - 破碎观测室");
+    if(global_flags.observatory_inner_unlocked)
+        unlock("古代观星台 - 星盘内环");
+    if(global_flags.observatory_chart_decoded){
+        unlock("失落回廊");
+        unlock("失落回廊 - 入口残阵");
+        unlockTalk("失落回廊调查");
+    }
+    if(global_flags.observatory_corridor_route_found)
+        unlock("失落回廊 - 折光镜廊");
+    if(global_flags.observatory_mirror_index_found)
+        unlock("失落回廊 - 门前庭");
+    if(global_flags.observatory_gate_awakened){
+        const boss = locations["无光之门 - 守门者"];
+        if(boss && !boss.is_finished) boss.is_unlocked = true;
+    }
+    if(global_flags.observatory_guardian_defeated && locations["无光之门 - 守门者"])
+        locations["无光之门 - 守门者"].is_finished = true;
+}
+
 /**
  * ★ v0.10 可重复委托 + v0.11 批量交付：手里够几份就一次交几份
  * @param {String} spec "奖励贡献点:材料=数量;材料=数量"
@@ -3804,7 +3925,42 @@ function quest_hint_main_text(){
         return hint("影行密使已败。留在【归途旧驿道】，调查【封口信筒】取得无落款密函。");
     if(!global_flags.return_shadow_story_complete)
         return hint("带【无落款密函】回【战斗学院】，请校长、林大师和艾莉希尔进行最后的【密函复核】。");
-    return hint("——【当前版本终点 · 北境篇《归途暗影》】——<br>三方已经确认古代观星塔线索，尚未找到真正的无光之门。可以在学院回看终点记录，继续完成北境委托和魔犀净化蜕变。");
+    // 观星遗痕：调查/Boss 才驱动主线。普通战斗图的具体小怪无需写进提示。
+    if(!global_flags.observatory_recap_done)
+        return hint("【北境篇·观星遗痕】前往【战斗学院】，在【归途暗影·三方会审】阅读由上一章终点改成的【前情提要】。");
+    if(!global_flags.observatory_route_authorized)
+        return hint("在【战斗学院】找校长，打开【观星遗痕·学院档案】核对密函上的观测编号，确定观星台位置。");
+    if(!global_flags.observatory_front_cleared)
+        return hint("前往【古代观星台】，先清理【断阶哨道】的守卫，再调查入口刻印。");
+    if(!global_flags.observatory_entrance_inspected)
+        return hint("断阶哨道已清理。回【古代观星台】的【现场调查】，查看【入口刻印】，寻找观测室。");
+    if(!global_flags.observatory_chamber_cleared)
+        return hint("进入【古代观星台 - 破碎观测室】，清理镜盘内的窥者与测星机偶。");
+    if(!global_flags.observatory_inner_unlocked)
+        return hint("回【古代观星台】调查【观测残镜】，还原通往星盘内环的顺序。");
+    if(!global_flags.observatory_inner_cleared)
+        return hint("攻入【古代观星台 - 星盘内环】，留意混编的二怪、三怪波次。");
+    if(!global_flags.observatory_chart_decoded)
+        return hint("回【古代观星台】完成【重启星盘】，取得星盘拓片并找出地下回廊的入口。");
+    if(!global_flags.observatory_corridor_front_cleared)
+        return hint("沿星盘投影进入【失落回廊】，先清理【入口残阵】。");
+    if(!global_flags.observatory_corridor_route_found)
+        return hint("回【失落回廊】调查【残阵推演】，确认穿越镜廊的安全路径。");
+    if(!global_flags.observatory_corridor_mirror_cleared)
+        return hint("深入【失落回廊 - 折光镜廊】，注意折光术傀与机偶的混合队伍。");
+    if(!global_flags.observatory_mirror_index_found)
+        return hint("回【失落回廊】阅读【镜廊索引】，辨明无光之门的资格核验规则。");
+    if(!global_flags.observatory_corridor_court_cleared)
+        return hint("清理【失落回廊 - 门前庭】的执钥者；每波有2～3只敌人，群攻姿态可发挥优势。");
+    if(!global_flags.observatory_gate_awakened)
+        return hint("在【失落回廊】调查【门前残环】，正位石环并唤醒古代守门者。");
+    if(!global_flags.observatory_guardian_defeated)
+        return hint("挑战【无光之门 - 守门者】：星阙每5行动耗散一层核能（防御下降），召唤余响机偶。建议清理护卫并观察Boss状态标记。");
+    if(!global_flags.observatory_seal_recovered)
+        return hint("守门者已败。回【失落回廊】查看【权限残印】，取回唯一的古代权限证据。");
+    if(!global_flags.observatory_story_complete)
+        return hint("携【星盘拓片】与【门前残印】回【战斗学院】，在【观星遗痕·学院档案】完成【学院复核】。");
+    return hint("——【当前版本终点 · 北境篇《观星遗痕》】——<br>古代守门者已被击败，学院封存了权限残印。无光之门仍未开启；后续可继续探索观星台与回廊、在任务阁兑换材料。");
 }
 
 /**
@@ -3997,6 +4153,9 @@ function do_enemy_attack_loop(enemy_id, count, E_round = 1,isnew = false) {//E_r
                     return;
                 }
 
+                if(current_enemies && current_enemies[enemy_id]?.is_alive && current_enemies[enemy_id].spec.includes(95)) {
+                    starGateEnergyTurn(current_enemies[enemy_id], E_round);
+                }
                 if(current_enemies != null) if(current_enemies[enemy_id].spec.includes(90) && E_round % 5 == 0)//冲锋：每5回合一次
                 {
                     do_enemy_combat_action(enemy_id,"[冲锋]"+Spec_S,1.6);
@@ -4701,7 +4860,7 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
 	}//回春
 
     // ★ v0.08 禁疗：造成伤害后数秒内玩家的生命恢复完全无效
-    if(attacker.spec.includes(70)){
+    if(attacker.spec.includes(70) && damage_taken > 0){
         const seal_duration = 6;
         const existing = active_effects["禁疗"];
         if(!existing){
@@ -4720,7 +4879,7 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
     const bloodlineWound = attacker.spec.includes(94) && damage_taken > 0 &&
         attacker.stats.health <= attacker.stats.max_health * 0.7 &&
         Math.random() < (attacker.stats.health <= attacker.stats.max_health * 0.3 ? 0.35 : 0.25);
-    if(attacker.spec.includes(75) || bloodlineWound){
+    if((attacker.spec.includes(75) && damage_taken > 0) || bloodlineWound){
         const wound = active_effects["重伤"];
         if(!wound){
             const eff = new ActiveEffect({...effect_templates["重伤"], duration: 8});
@@ -5323,6 +5482,17 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
             damage_dealt *= sdmg_mul;
         }
         damage_dealt *= vibra_damage;
+        // v0.14.1【96·镜返】：只对暴击的最终伤害削减18%，不会反伤秒杀玩家。
+        if(critted && target.spec.includes(96)) {
+            damage_dealt *= 0.82;
+            Spec_E += "[镜返-18%]";
+        }
+        // v0.14.1【97·节拍反制】：高攻速攻击造成的单击伤害小幅衰减，最多14%。
+        if(target.spec.includes(97) && character.stats.full.attack_speed > 1.4) {
+            const rate = Math.min(0.14, 0.06 + (character.stats.full.attack_speed - 1.4) * 0.10);
+            damage_dealt *= (1 - rate);
+            Spec_E += `[节拍反制-${Math.round(rate*100)}%]`;
+        }
         // ★ v0.08 守护：每有一只存活的魔犬，受到的伤害降低20%（最多80%）
         if(target.spec.includes(72)){
             const dogs = current_enemies ? current_enemies.filter(e => e && e.is_alive && e.spec && e.spec.includes(71)).length : 0;
@@ -5343,6 +5513,7 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
         let b_health_before = target.stats.health;
         b_health = b_health_before;
         target.stats.health -= damage_dealt;
+        if(target.stats.health > 0 && target.spec.includes(95)) updateStarGateAdaptation(target);
 
         // ★ 只记录死亡状态，不立即处理；等到函数末尾统一处理
         target_is_dead = (target.stats.health <= 0);
@@ -6448,6 +6619,17 @@ function use_item(item_key,stated = false){
 			add_xp_to_skill({skill: skills["Toxic resistance"], xp_to_add: xp_gain, should_info: true, use_bonus: true});
 			log_message(`通过【${item_templates[id].name}】获取了 ${xp_gain} 点【毒液抗性】经验值`, "gather_loot");
 		}
+		else if(I_spec === "observatory_resonance"){
+            // 仅第一次使用生效，重复使用既不吞掉道具也不叠加永久属性。
+            if(global_flags.observatory_resonance_awakened){
+                log_message("【观星共鸣印】共鸣已完成，不能重复叠加。", "enemy_enhanced");
+                return;
+            }
+            global_flags.observatory_resonance_awakened = true;
+            character.stats.add_all_equipment_bonus(); // 立即更新已经装备中的四件套
+            log_message("【观星共鸣】永久获得攻击+10000、敏捷+6000、生命上限+500000；观星4件套强化为敏捷+12%、暴击率+3个百分点、攻击+6%。", "gather_loot");
+            used = true;
+        }
 		else if(I_spec == "pill_atk" || I_spec == "pill_def" || I_spec == "pill_agi" || I_spec == "pill_hp"){
 			// 永久属性丹
 			inf_combat.PILLS = inf_combat.PILLS || {atk:0, def:0, agi:0, hp:0};
@@ -7828,6 +8010,7 @@ function load(save_data) {
 	
     repair_bloodline_unlocks();
     repair_return_shadow_unlocks();
+    repair_observatory_unlocks();
     update_quests();
 	// 技能进化：按存档里的加点重算属性桶
 	skill_evo_recalc();

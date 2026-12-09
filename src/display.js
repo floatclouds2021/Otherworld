@@ -1446,6 +1446,29 @@ function update_displayed_book(book_id) {
     item_divs[book_key].getElementsByClassName("item_book")[0].appendChild(create_item_tooltip(book));
 }
 
+// v0.14.1 星阙专属状态图标：显示在战斗怪物卡片内，不要求改 index.html。
+function update_star_gate_badge(enemy, enemy_div) {
+    if(!enemy_div) return;
+    let badge = enemy_div.querySelector(".ow-star-gate-badge");
+    if(!enemy?.is_alive || !enemy?.stats || !enemy?.spec?.includes(95)) {
+        if(badge) badge.remove();
+        return;
+    }
+    const state = enemy.star_gate_state || {};
+    const hp = enemy.stats.health / Math.max(1, enemy.stats.max_health);
+    const phase = hp > 0.70 ? 1 : hp > 0.35 ? 2 : 3;
+    const labels = ["", "🛡 坚阵", "💠 镜步", "⚔ 破釜"];
+    const stacks = Math.min(5, Math.max(0, state.stacks || 0));
+    if(!badge){
+        badge = document.createElement("div");
+        badge.className = "ow-star-gate-badge";
+        badge.style.cssText = "margin:3px 2px;padding:2px 5px;border:1px solid #b28b59;border-radius:4px;background:#2f3025;color:#ffe1a3;font-size:12px;line-height:1.35;text-align:center;";
+        enemy_div.appendChild(badge);
+    }
+    badge.textContent = `${labels[phase]} · ⚡耗能${stacks}/5 · 🛡防御-${stacks*10}%`;
+    badge.title = `【适应·星核耗散】第${phase}阶段；能量耗散${stacks}层，基础防御额外降低${stacks*10}%（最多50%）。每5次行动尝试召唤1只余响护卫（累计最多4只，场上敌人至多3只）。已经召唤${state.summons||0}只。`;
+}
+
 /**
  * sets visibility of divs for enemies (based on how many there are in current combat),
  * and enemies' AP / EP
@@ -1495,7 +1518,7 @@ function update_displayed_enemies() {
             let EVA = Math.floor(100*evasion_chance)
             enemies_div.children[i].children[0].children[1].children[3].innerHTML = `命中:${(HIT!=100)?(HIT+'%'):'MAX'}`; //100% if shield!
             enemies_div.children[i].children[0].children[1].children[4].innerHTML = `闪避:${(EVA!=100)?(EVA+'%'):'MAX'}`;
-            
+            update_star_gate_badge(current_enemies[i], enemies_div.children[i].children[0]);
         } else {
             enemies_div.children[i].children[0].style.display = "none"; //just hide it
         }     
@@ -1511,6 +1534,7 @@ function update_displayed_health_of_enemies() {
             enemies_div.children[i].children[0].style.filter = "brightness(100%)";
         } else {
             enemies_div.children[i].children[0].style.filter = "brightness(30%)";
+            update_star_gate_badge(null, enemies_div.children[i].children[0]);
             update_displayed_enemies();
             enemies_div.children[i].children[0].children[2].children[0].children[0].style.width = 
             "0%";
@@ -1523,7 +1547,7 @@ function update_displayed_health_of_enemies() {
             Math.min(100,Math.max(0, 100*current_enemies[i].stats.health/current_enemies[i].stats.max_health)) + "%";
 
             enemies_div.children[i].children[0].children[2].children[1].innerText = `${format_number(current_enemies[i].stats.health)}/${format_number(current_enemies[i].stats.max_health)} hp`;
-
+            update_star_gate_badge(current_enemies[i], enemies_div.children[i].children[0]);
     }
 }
 
@@ -3102,6 +3126,7 @@ function update_stat_description(stat) {
 		equipment: "装备", environment: "环境", light_level: "光照",
 		gems: "宝石", stance: "秘法", active_effect: "效果", coins: "心之境界",
 		armor_set: "套装",   // ★ 新增
+		observatory_resonance: "观星共鸣",
 		pills: "丹药",   // ★ 新增
 		pet: "灵宠", skill_evo: "技能进化",   // ★ v0.11 契约灵宠
 	};    
@@ -4102,6 +4127,10 @@ spec_stat[91] = [91, "硬甲", "#9a8f7a", "厚得像铁板的外皮。<br>受到
 spec_stat[92] = [92, "半血狂暴", "#ff4d4d", "被逼到绝境时的暴怒。<br>生命低于<span style='color:#87CEFA'>50%</span>后，造成的伤害<span style='color:#87CEFA'>提高50%</span>。"];
 spec_stat[93] = [93, "蚀脉异变", "#d78bea", "矿卫体内的污染随生命流逝逐步释放。<br>Ⅰ · 守卫：生命高于50%，攻击倍率100%。<br>Ⅱ · 狂暴：生命不高于50%，攻击倍率150%。<br>Ⅲ · 污染爆发：生命不高于25%，攻击倍率185%。<br>各阶段倍率相互替代，不重复叠乘。"];
 spec_stat[94] = [94, "血纹秘仪", "#c85c70", "血纹术师·维萨尔的三阶段仪式。<br>Ⅰ · 血纹护体：生命高于70%时承伤-25%。<br>Ⅱ · 侵蚀：生命30%～70%，攻击提高10%，命中后有25%概率施加重伤。<br>Ⅲ · 失控：生命不高于30%，攻击提高55%，保留重伤且概率提升至35%。<br>阶段Ⅱ、Ⅲ的增伤相互替换，不叠加。"];
+spec_stat[95] = [95, "适应·星核耗散", "#e8b66a", "古代守门者的三阶段适应。<br>Ⅰ（70%以上）坚阵：防御×1.05。<br>Ⅱ（35%～70%）镜步：敏捷×1.12，防御×0.93。<br>Ⅲ（35%以下）破釜：攻击×1.25，防御×0.68。<br>每5次自身行动耗散1层星核能量，防御再降低10%（最高5层）；尝试召唤1只余响护卫，整场最多4只、同时存活敌人最多3个。<br>战斗栏内可查看阶段与耗能层数。"];
+spec_stat[96] = [96, "镜返", "#90c6df", "折返强光，令对手暴击的最终伤害减少18%。只克制暴击，不反弹致命伤害。"];
+spec_stat[97] = [97, "节拍反制", "#aed9a0", "针对连击节奏的护阵：对攻速超过1.4的角色，受到的攻击伤害小幅减少6%～14%；低攻速不受影响。"];
+
 //超过25倍倍率的攻击暂时视为必中！
 function format_perc(perc){
     if(perc < 10) return format_number(100*perc) + '%';
@@ -4397,7 +4426,8 @@ function clear_bestiary() {
 // 北境怪物手册分组：血纹篇新增敌人时继续登记于此。
 const northern_bestiary_enemies = new Set([
     "魔化硬角犀牛", "魔犀牛王", "腐化水蜥", "失控采矿傀儡", "蚀脉矿卫",
-    "邪教巡守", "血纹傀儡", "污染实验体", "血纹术师·维萨尔", "影行密使"
+    "邪教巡守", "血纹傀儡", "污染实验体", "血纹术师·维萨尔", "影行密使",
+    "观星残兵", "破损测星偶", "镜面窥者", "回廊巡阵偶", "折光术傀", "门庭执钥者", "无光门守护者·星阙"
 ]);
 
 function add_bestiary_zones(enemy_name)

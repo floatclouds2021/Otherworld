@@ -7383,4 +7383,83 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
     }
 })();
 
+// v0.14.0 古代观星台 / 失落回廊：每一个常规战斗波次明确由 1～3 只怪构成。
+// 用 enemy_groups_list 避免旧 enemy_group_size [1,3] 取不到最大值的上限排他问题。
+;(function(){
+    locations["古代观星台"] = new Location({
+        name:"古代观星台",is_unlocked:false,bgm:3,
+        description:"北境群山间倾斜的古代观测台。半倒的星盘与碎裂刻度仍面向日蚀发生的方向。",
+        dialogues:["观星台调查","旅途手记"],
+        connected_locations:[
+            {location:locations["归途旧驿道"],custom_text:"返回归途旧驿道"},
+            {location:locations["空间锚点"],custom_text:"打开空间锚点地图"}
+        ]
+    });
+    locations["归途旧驿道"].connected_locations.push({location:locations["古代观星台"],custom_text:"沿观测编号前往古代观星台"});
+
+    const createArea = ({name,hub,description,enemy_count,groups,rank,xp,replay,flag,label}) => {
+        const zone = new Combat_zone({name,description,is_unlocked:false,rank,bgm:3,
+            enemy_count,enemy_groups_list:groups,enemy_group_size:[1,3],
+            parent_location:locations[hub],first_reward:{xp},
+            repeatable_reward:{flags:[flag],xp:replay}
+        });
+        locations[name] = zone;
+        locations[hub].connected_locations.push({location:zone,custom_text:label});
+    };
+    createArea({name:"古代观星台 - 断阶哨道",hub:"古代观星台",
+        description:"台外风蚀的石阶。巡卫以节拍反制高速出手，掉落星砂碎屑与观星星痕；原料可熔炼观星精材。",
+        enemy_count:4,rank:6250,xp:280000,replay:55000,flag:"observatory_front_cleared",label:"清理断阶哨道（1～2敌）",
+        groups:[["观星残兵"],["观星残兵","观星残兵"]]
+    });
+    createArea({name:"古代观星台 - 破碎观测室",hub:"古代观星台",
+        description:"坍塌的观测室。刻尺机偶掉落观测铜片和更完整的观星星痕，可和残兵组成三人小队。",
+        enemy_count:5,rank:6370,xp:460000,replay:85000,flag:"observatory_chamber_cleared",label:"搜查破碎观测室（1～3敌）",
+        groups:[["破损测星偶"],["破损测星偶","观星残兵"],["破损测星偶","观星残兵","观星残兵"]]
+    });
+    createArea({name:"古代观星台 - 星盘内环",hub:"古代观星台",
+        description:"镜面窥者首次出现，以镜返克制暴击；可刷星盘齿片和高概率观星星痕。双怪、三怪混编居多。",
+        enemy_count:6,rank:6480,xp:680000,replay:125000,flag:"observatory_inner_cleared",label:"突破星盘内环（2～3敌）",
+        groups:[["镜面窥者","破损测星偶"],["镜面窥者","镜面窥者","观星残兵"],["镜面窥者","破损测星偶","破损测星偶"]]
+    });
+
+    locations["失落回廊"] = new Location({
+        name:"失落回廊",is_unlocked:false,bgm:3,
+        description:"观星台投影指向的地下镜廊。石壁上铭刻着过往访客的生命状态，远处没有任何自然光。",
+        dialogues:["失落回廊调查","旅途手记"],
+        connected_locations:[
+            {location:locations["古代观星台"],custom_text:"返回古代观星台"},
+            {location:locations["空间锚点"],custom_text:"打开空间锚点地图"}
+        ]
+    });
+    locations["古代观星台"].connected_locations.push({location:locations["失落回廊"],custom_text:"沿地底星盘投影进入失落回廊"});
+    createArea({name:"失落回廊 - 入口残阵",hub:"失落回廊",
+        description:"地下残阵与巡逻机偶的第一道门。可刷残阵符板及回廊镜痕，残兵和镜影会加入战斗。",
+        enemy_count:5,rank:6550,xp:760000,replay:145000,flag:"observatory_corridor_front_cleared",label:"清理入口残阵（1～2敌）",
+        groups:[["回廊巡阵偶"],["观星残兵","回廊巡阵偶"],["回廊巡阵偶","镜面窥者"]]
+    });
+    createArea({name:"失落回廊 - 折光镜廊",hub:"失落回廊",
+        description:"折光术傀带重伤效果，与巡阵机偶组成阵列。可刷折光棱晶及较高概率的回廊镜痕。",
+        enemy_count:6,rank:6670,xp:960000,replay:195000,flag:"observatory_corridor_mirror_cleared",label:"穿越折光镜廊（1～3敌）",
+        groups:[["折光术傀"],["折光术傀","镜面窥者"],["折光术傀","回廊巡阵偶","镜面窥者"]]
+    });
+    createArea({name:"失落回廊 - 门前庭",hub:"失落回廊",
+        description:"执钥者带短时禁疗，术傀施加重伤；可刷门庭铭片和高概率回廊镜痕。集中火力破阵更重要。",
+        enemy_count:7,rank:6810,xp:1250000,replay:260000,flag:"observatory_corridor_court_cleared",label:"清理门前庭（2～3敌）",
+        groups:[["门庭执钥者","回廊巡阵偶"],["门庭执钥者","折光术傀"],["门庭执钥者","折光术傀","回廊巡阵偶"]]
+    });
+    locations["无光之门 - 守门者"] = new Challenge_zone({
+        name:"无光之门 - 守门者",is_unlocked:false,
+        description:"星阙施展【适应·星核耗散】：每5行动防御下降10%并召唤余响护卫（至多4次）。击败后取得权限残印。",
+        enemy_count:1,enemy_groups_list:[["无光门守护者·星阙","回廊巡阵偶"]],
+        parent_location:locations["失落回廊"],first_reward:{xp:2150000},
+        repeatable_reward:{flags:["observatory_guardian_defeated"],
+            textlines:[{dialogue:"失落回廊调查",lines:["权限残印"]}]}
+    });
+    // Challenge_zone 的构造函数没有透传 rank，单独设置以供楼层手册使用。
+    locations["无光之门 - 守门者"].rank = 6950;
+    locations["失落回廊"].connected_locations.push({location:locations["无光之门 - 守门者"],custom_text:"挑战星阙（适应·核能耗散）"});
+    if(!locations["战斗学院"].dialogues.includes("观星篇·学院"))
+        locations["战斗学院"].dialogues.push("观星篇·学院");
+})();
+
 export {locations, location_types, get_location_type_penalty};

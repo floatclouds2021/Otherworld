@@ -8759,6 +8759,105 @@ item_templates["无落款密函"] = new OtherItem({
 });
 item_templates["无落款密函"].no_sell = true;
 
+// v0.14.0 观星遗痕：三种可重复的探索材料，两份不可出售、不可兑换的剧情证据。
+;(function(){
+    item_templates["星砂碎屑"] = new OtherItem({
+        id:"星砂碎屑",name:"星砂碎屑",value:900,image:"image/item/transparent_crystal.png",
+        description:"古代观星台石缝间的微光细屑。可熔炼观星精材，或交学院任务阁换取贡献点。"
+    });
+    item_templates["观测铜片"] = new OtherItem({
+        id:"观测铜片",name:"观测铜片",value:1250,image:"image/item/ancient_shard.png",
+        description:"从损坏测星机偶拆下的带刻度金属片。可熔炼观星精材，也可在学院任务阁兑换。"
+    });
+    item_templates["折光棱晶"] = new OtherItem({
+        id:"折光棱晶",name:"折光棱晶",value:2100,image:"image/item/gem_ingot.png",
+        description:"失落回廊的折光术傀凝成的镜质结晶，可熔炼观星精材或用于学院常驻委托。"
+    });
+    item_templates["星盘拓片"] = new OtherItem({
+        id:"星盘拓片",name:"星盘拓片",value:5000,image:"image/item/ancient_shard.png",
+        description:"记录古代观星台星位与日蚀序列的关键证据，已由主角保存副本，无法出售。"
+    });
+    item_templates["门前残印"] = new OtherItem({
+        id:"门前残印",name:"门前残印",value:9000,image:"image/item/gem_ingot.png",
+        description:"无光之门守门者留下的残缺权限印记。无法直接打开门，必须交学院三方查证。"
+    });
+    item_templates["星盘拓片"].no_sell = true;
+    item_templates["门前残印"].no_sell = true;
+})();
+
+// v0.14.3 去除旧版六件散装内甲模板，仅保留六张地图的熔炼材料与观星八部件。
+;(function(){
+    const mats = [
+        ["星盘齿片", "星盘内环的旧式传动件，可熔炼观星精材，也可交给任务阁。", 1450, "image/item/ancient_shard.png"],
+        ["残阵符板", "失落回廊入口的残缺阵纹板，熔炼后可用于观星护甲部件制作。", 1700, "image/item/alloy_fragment.png"],
+        ["门庭铭片", "守门者庭院的刻印金属薄片，可熔炼为观星精材或兑换贡献点。", 2300, "image/item/ancient_shard.png"],
+    ];
+    for(const [id, description, value, image] of mats){
+        item_templates[id] = new OtherItem({id, name:id, description, value, image});
+    }
+})();
+
+
+// v0.14.2 观星护甲：熔炼通用精材，再在【部件】内分别制作 4 件内甲和 4 件外甲。
+// 与 v0.14.1 的六件散装内甲使用不同 ID，保证玩家已有物品及旧存档可正常读取。
+;(function(){
+    item_templates["观星精材"] = new OtherItem({
+        id:"观星精材",name:"观星精材",value:2600,image:"image/item/alloy_fragment.png",
+        description:"将观星台与回廊残留材料精炼成的星纹坯材。可压制成薄片缝制内甲，或锻造成外甲部件。"
+    });
+
+    const interiors = [
+        ["观星衬盔","helmet interior",1290,{agility:{flat:6500}},9.5e6,"柔性星纹薄片编成的护额内衬，适合敏捷流派。"],
+        ["观星衬甲","chestplate interior",1780,{attack_power:{flat:8200}},13.5e6,"观测铜纹织入胸口的轻型内甲，强化稳定输出。"],
+        ["观星腿衬","leg armor interior",1960,{agility:{flat:10800}},17e6,"嵌入星盘齿纹的柔韧腿部内衬，提升闪避机动性。"],
+        ["观星护足","shoes interior",1540,{max_health:{flat:810000}},20e6,"观星精材抽成软丝编织的足部内甲，改善生存能力。"],
+    ];
+    for(const [name, component_type, base_defense, stats, value, description] of interiors){
+        item_templates[name] = new Armor({
+            id:name,name,component_type,component_tier:5,base_defense,stats,
+            description,value,image:"image/item/beast_armor.png",quality:100
+        });
+    }
+
+    const exteriors = [
+        ["观星头盔","helmet exterior",1770,{defense:{flat:360},agility:{flat:1300}},10.8e6,"可调节视孔的观星头盔。"],
+        ["观星胸甲","chestplate exterior",2500,{defense:{flat:540},attack_power:{flat:1850}},14.5e6,"星纹金属锻造的观星胸甲，兼顾强度与进攻。"],
+        ["观星腿甲","leg armor exterior",2150,{defense:{flat:440},agility:{flat:1600}},12.9e6,"齿片层叠的观星腿甲，护住关节而不妨碍步法。"],
+        ["观星战靴","shoes exterior",1600,{defense:{flat:300},agility:{flat:2200}},10.5e6,"绘制了回廊星图的观星战靴，轻便灵活。"],
+    ];
+    for(const [name, component_type, defense_value, stats, value, description] of exteriors){
+        item_templates[name] = new ArmorComponent({
+            id:name,name,component_type,component_tier:5,defense_value,stats,
+            description,value,image:"image/item/beast_armor.png",quality:100,
+            full_armor_name:name,set_name:"观星"
+        });
+    }
+})();
+
+
+// v0.14.3 双区域共鸣材料与一次性强化印。
+// 原有六种地图专属素材继续熔炼观星精材/换取贡献点，不与共鸣材料互相替代。
+;(function(){
+    item_templates["观星星痕"] = new OtherItem({
+        id:"观星星痕",name:"观星星痕",value:3200,image:"image/item/ancient_shard.png",
+        description:"古代观星台各级守卫共同掉落的星轨记录，越深入的守卫越容易留下完整星痕。可与回廊镜痕、观星精粹合成共鸣印。"
+    });
+    item_templates["回廊镜痕"] = new OtherItem({
+        id:"回廊镜痕",name:"回廊镜痕",value:4200,image:"image/item/gem_ingot.png",
+        description:"失落回廊守卫残留的通行镜纹，深处的守卫保有更完整的纹路。与观星星痕及观星精粹可制作共鸣印。"
+    });
+    item_templates["观星精粹"] = new OtherItem({
+        id:"观星精粹",name:"观星精粹",value:8500,image:"image/item/transparent_crystal.png",
+        description:"由两份观星精材再度熔炼而成的星力精粹。可用于炼制一次性的观星共鸣印。"
+    });
+    item_templates["观星共鸣印"] = new UsableItem({
+        id:"观星共鸣印",name:"观星共鸣印",value:32000,image:"image/item/halo_ending.png",
+        description:"使用一次后永久获得攻击+10000、敏捷+6000、生命上限+500000；观星4件套由敏捷+10%/暴击率+2个百分点/攻击+4%，强化为敏捷+12%/暴击率+3个百分点/攻击+6%。只可生效一次；未集齐4件套时强化效果暂存。",
+        effects:[],spec:"observatory_resonance"
+    });
+    item_templates["观星共鸣印"].no_sell = true;
+})();
+
 export {
     item_templates, 
     Item, OtherItem, UsableItem, 

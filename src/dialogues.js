@@ -5632,18 +5632,23 @@ dialogues["任务阁学姐"].textlines["北境委托-精粹"] = new Textline({na
         unlocks:{flags:["return_shadow_story_complete"]},locks_lines:["密函复核"]
     });
     const ending = new Textline({
-        name:"【当前版本终点】北境篇·归途暗影",is_unlocked:false,
-        text:"<b style='color:#ecd4a3'>—— 当前版本终点 · 北境篇《归途暗影》 ——</b><br>"+
-            "<b>已确认：</b>血纹是一条以损耗生命为代价的强制蜕变路径；残图与邪教令牌皆指向『无光之门』；被截的密函牵出了古代观星塔的记录。<br>"+
-            "<b>尚未查明：</b>密令真正的签发者、另外两块残图的下落、系统权限为何会与血纹印记共鸣。<br>"+
-            "<span style='color:#d9cba2'>未开放的观星塔与无光之门将在后续章节继续推进；当前可以培养魔犀、锻造装备并完成北境常驻委托。</span><br>"+
-            "（本条会保留用于回顾，下个剧情版本可改作【前情提要】，不会覆盖旧存档进度。）"
+        // 保留旧存档的 textline key「当前版本终点」，仅修改展示名称和正文。
+        name:"【前情提要】归途暗影·观星疑云",is_unlocked:false,
+        text:"<b style='color:#ecd4a3'>—— 前情提要 · 北境篇《归途暗影》 ——</b><br>"+
+            "在血纹实验所击败维萨尔后，你带着血纹核心和货运账册回到战斗学院。<br>"+
+            "韩墨白主持三方会审：林大师确认血纹是透支生命以偷渡蜕变资格；艾莉希尔发现残图、邪教令牌和无光之门的刻痕相互嵌合。<br>"+
+            "三方沿断掉的交接路线追到【归途旧驿道】。调查车辙后，你击败【影行密使】，取回烧去落款的密函。<br>"+
+            "回学院复核时，密函上的日蚀印记被辨认为古代观测记录编号，而不是传送坐标。<br>"+
+            "【系统：检测到未知生命权限印记，部分匹配成功；不属于当前记录。】<br>"+
+            "<span style='color:#e6d19c'>尚未查明：谁签发密函、缺失的另外两片残图在哪，以及无光之门为何会回应你的系统。<br>"+
+            "现在回到学院，与校长核对观测编号，寻找古代观星台。</span>",
+        unlocks:{flags:["observatory_recap_done"]}
     });
     visible(recap, f=>f.bloodline_story_complete&&!f.return_shadow_recap_done);
     visible(convene, f=>f.bloodline_story_complete&&f.return_shadow_recap_done&&!f.return_shadow_council_open);
     visible(conclude, f=>f.return_shadow_council_open&&f.return_shadow_danmeng_done&&f.return_shadow_elf_done&&!f.return_shadow_council_done);
     visible(report, f=>f.return_shadow_letter_found&&!f.return_shadow_story_complete);
-    // 章节结尾可反复阅读，日后换成下一章的前情提要不需要改存档字段。
+    // 可反复阅读；阅读后只写新篇标记，不改旧章已完成状态。
     ending.getDynamicVisibility = ()=>!!flags().return_shadow_story_complete;
     dialogues["归途暗影·学院"] = new Dialogue({
         name:"归途暗影·三方会审",is_unlocked:false,
@@ -5704,6 +5709,170 @@ dialogues["任务阁学姐"].textlines["北境委托-精粹"] = new Textline({na
     dialogues["灵宠契约"].textlines["蜕变状态"] = new Textline({
         name:"（查看灵宠培养进度）",text:"",unlocks:{spec:"pet_growth_status"}
     });
+})();
+
+
+// v0.14.0 北境篇·观星遗痕：上一章终点在原对话内改为前情提要。
+// 每个调查步骤都依赖单独的 flag；清怪仅开放调查入口，不会直接跳过剧情。
+;(function(){
+    const flags = () => window.global_flags || {};
+    const when = (line, test) => {
+        line.getDynamicVisibility = () => !line.is_finished && !!test(flags());
+        return line;
+    };
+    const textline = (name, text, unlocks, locks_lines = []) =>
+        new Textline({name, text, unlocks, locks_lines});
+
+    const authorize = when(textline(
+        "（核对密函编号，确定古代观星台方位）",
+        "韩墨白从学院旧藏的星历中找到了对应编号。那张纸不是门的钥匙，而是观测一场罕见日蚀的旧记录。<br>"+
+        "艾莉希尔指出：日期被改写过三次，唯有观测角度没有变；真正的地点藏在数字之间。<br>"+
+        "洛恩用铁尺量出北境山脊的倾角，恰好和记录最后一行吻合。校长抬起头：『旧驿道以北，有座荒废的观星台。』<br>"+
+        "【系统：识别到未归档的天象索引。暂无法判断它是否安全。】<br>"+
+        "（解锁【古代观星台】与第一处战斗图【断阶哨道】；击退巡卫后调查入口的刻印。）",
+        {flags:["observatory_route_authorized"],locations:["古代观星台","古代观星台 - 断阶哨道"],dialogues:["观星台调查"]},
+        ["核对编号"]
+    ),f=>f.return_shadow_story_complete&&f.observatory_recap_done&&!f.observatory_route_authorized);
+
+    const report = when(textline(
+        "（向校长呈交星盘拓片与门前残印）",
+        "学院灯火下，三方终于将两份观测记录压在同一张桌上。<br>"+
+        "观星台记录的不是打开无光之门的方法，而是每次『资格检验』时被允许通过的生命状态。<br>"+
+        "林大师在残印里检测到与血纹相似的生命震荡，却没有强制侵蚀的痕迹：古代装置原本只读取生命状态，并不制造生命。<br>"+
+        "艾莉希尔却看见了更古老的警告：『门后无日月，入者须自证。』她推断还需找到另外两块残图，才能辨明门后通路。<br>"+
+        "【系统：权限印记校验通过（残缺）。旧版登记方式无法解析。】<br>"+
+        "韩墨白将拓片重新封好：『我们找到了门前，但还没有找到打开它的代价。先把活着的人带回来。』<br>"+
+        "（完成北境篇《观星遗痕》，后续可继续重复刷取回廊材料；下一篇将追查无光之门的真正入口。）",
+        {flags:["observatory_story_complete"]},["学院复核"]
+    ),f=>f.observatory_seal_recovered&&!f.observatory_story_complete);
+
+    const end = textline(
+        "【当前版本终点】北境篇·观星遗痕",
+        "<b style='color:#ecd4a3'>—— 当前版本终点 · 北境篇《观星遗痕》 ——</b><br>"+
+        "<b>已完成：</b>复核观测编号；清理观星台三处战斗图并重启星盘；穿过失落回廊的三段阵线；击退【无光门守护者·星阙】，取回门前残印。<br>"+
+        "<b>新线索：</b>无光之门会检验生命状态而非钥匙；系统权限与古代观测记录出现残缺共鸣，血纹是邪教试图仿造资格的危险旁门。<br>"+
+        "<b>尚未揭晓：</b>两块遗失残图的下落、密函签发者与真正的门后世界。<br>"+
+        "<span style='color:#e6d19c'>当前版本到此。六张战斗图可重复收集观星护甲素材，并获取星痕和镜痕；通过熔炼制作部件，或以共鸣印强化四件套。</span>"
+    );
+    end.getDynamicVisibility = () => !!flags().observatory_story_complete;
+    dialogues["观星篇·学院"] = new Dialogue({
+        name:"观星遗痕·学院档案",is_unlocked:false,
+        starting_text:"观测档案 · 韩墨白",ending_text:"收起档案",
+        textlines:{"核对编号":authorize,"学院复核":report,"当前版本终点":end}
+    });
+
+    const entrance = when(textline(
+        "（调查断阶哨道尽头的刻印）",
+        "断阶哨道的巡卫已经散去。你和洛恩在破裂的石阶下面发现一列细密刻度，每隔九格便缺少一颗嵌石。<br>"+
+        "犀王用断角轻轻触碰缺口，暗淡的星图忽然倒映在湿润的石壁上，指向台内破损的观测室。<br>"+
+        "『这里本来是用来校准星位的，』洛恩说，『后来有人粗暴拆走了校准部件。』<br>"+
+        "（解锁【破碎观测室】。刻尺机偶可重复掉落【观测铜片】和【观星星痕】，后者在观星台深处更容易获得。）",
+        {flags:["observatory_entrance_inspected"],locations:["古代观星台 - 破碎观测室"]},
+        ["入口刻印"]
+    ),f=>f.observatory_front_cleared&&!f.observatory_entrance_inspected);
+
+    const chamber = when(textline(
+        "（从观测室残镜中还原星盘顺序）",
+        "破碎的观测镜像一场被中途打断的日蚀。你把密函上的数字对到石盘边缘，缺失的三颗星竟被刻在不同高度。<br>"+
+        "洛恩注意到镜背有拖拽的痕迹：有人比你们先到一步，故意把通往内环的路径调乱了。<br>"+
+        "【系统：观测索引残片已拼合。警告：索引指向未知权限检查区。】<br>"+
+        "（解锁【星盘内环】。首次出现【镜面窥者】，会用镜返反制暴击；可收集【星盘齿片】，并更容易获得【观星星痕】。）",
+        {flags:["observatory_inner_unlocked"],locations:["古代观星台 - 星盘内环"]},
+        ["观测残镜"]
+    ),f=>f.observatory_chamber_cleared&&f.observatory_entrance_inspected&&!f.observatory_inner_unlocked);
+
+    const activate = when(textline(
+        "（校准星盘，记录无光之门的投影）",
+        "你让犀王守住摇晃的石环，再把观测室的三道缺刻逐一对齐。旧星盘在百年沉寂后第一次缓慢转动。<br>"+
+        "星光没有照亮天穹，而是落向地下：观星台真正的观测对象竟是一条埋在山腹里的回廊。<br>"+
+        "投影中央浮出一扇没有光的门，门旁只留下三个字：『核验中』。<br>"+
+        "洛恩在石盘夹层里找到一张没有被烧毁的拓纸。<br>"+
+        "（获得【星盘拓片】，解锁【失落回廊】及入口战斗图。拓片是保留证据，不会在任务阁消耗。）",
+        {flags:["observatory_chart_decoded"],items:[{item_name:"星盘拓片",count:1}],
+         locations:["失落回廊","失落回廊 - 入口残阵"],dialogues:["失落回廊调查"]},
+        ["重启星盘"]
+    ),f=>f.observatory_inner_cleared&&!f.observatory_chart_decoded);
+
+    dialogues["观星台调查"] = new Dialogue({
+        name:"古代观星台·现场调查",is_unlocked:false,
+        starting_text:"检查旧观测台",ending_text:"继续搜查",
+        textlines:{"入口刻印":entrance,"观测残镜":chamber,"重启星盘":activate}
+    });
+
+    const corridor = when(textline(
+        "（推演入口残阵，找出安全路径）",
+        "入口残阵的碎光凝成一道道锋利薄片。你清除巡阵偶后，才得以看清地板上的古老阵图。<br>"+
+        "洛恩按星盘拓片的序列挪动石楔，前方的迷雾分出一条曲折的镜面通道。<br>"+
+        "『这里不是拦住所有人，』他低声说，『是逼每一个进入者在镜子前报出自己的来历。』<br>"+
+        "（解锁【折光镜廊】，新敌【折光术傀】会施加重伤；可收集【折光棱晶】与【回廊镜痕】。）",
+        {flags:["observatory_corridor_route_found"],locations:["失落回廊 - 折光镜廊"]},
+        ["残阵推演"]
+    ),f=>f.observatory_corridor_front_cleared&&!f.observatory_corridor_route_found);
+
+    const mirrors = when(textline(
+        "（整理镜廊中的异文索引）",
+        "镜廊的墙壁上刻着数百种不同的生命纹路，像一份被遗忘的通行名册。<br>"+
+        "其中一栏被新鲜的血纹覆盖，底下的古字却未损坏：『伪造资格者，止步。』<br>"+
+        "【系统：已检索到与宿主类似的权限残影。来源不明。】<br>"+
+        "你拿到通往前庭的石门序列，决定先清理门前的执钥者，不急于触碰真正的无光之门。<br>"+
+        "（解锁【门前庭】；【门庭执钥者】会短时禁疗，掉落【门庭铭片】，并更容易留下【回廊镜痕】。）",
+        {flags:["observatory_mirror_index_found"],locations:["失落回廊 - 门前庭"]},
+        ["镜廊索引"]
+    ),f=>f.observatory_corridor_mirror_cleared&&f.observatory_corridor_route_found&&!f.observatory_mirror_index_found);
+
+    const gate = when(textline(
+        "（正位门前残环，唤醒守门者）",
+        "门前庭最后一批守卫散开，通道尽头却并没有出现出口。倒悬的石环挡住了下沉的阶梯。<br>"+
+        "犀王试图撞开石环，反而触动了几道以生命气息绘成的纹。你让它退到安全处，自己按星盘的顺序重新排列石片。<br>"+
+        "黑暗里传来金属摩擦的回声，一尊从未属于邪教的古代守卫睁开眼睛。<br>"+
+        "『没有通行资格的人，无法触碰这扇门。』它举起长戟，身后的机偶纷纷苏醒。<br>"+
+        "（解锁一次性挑战【无光之门 - 守门者】，Boss 与一只机偶同波出现。星阙每5次行动会耗能减防并召唤护卫，请观察战斗栏中的状态图标。）",
+        {flags:["observatory_gate_awakened"],locations:["无光之门 - 守门者"]},
+        ["门前残环"]
+    ),f=>f.observatory_corridor_court_cleared&&f.observatory_mirror_index_found&&!f.observatory_gate_awakened);
+
+    const seal = when(textline(
+        "（收起守门者留下的权限残印）",
+        "星阙的长戟落地，暗金外壳上的纹路依次熄灭。它没有像血纹傀儡那样崩成污泥，而是将一小块印记托在掌心。<br>"+
+        "『记录受损……核验不完整。』守门者最后看了你一眼，『你的气息不在这里，却也不属于此处。』<br>"+
+        "【系统：检测到外部认证信息。试图读取……已取得残缺权限片段。】<br>"+
+        "无光之门仍未打开。你收起残印，决定带证据返回学院，由三方查证后再决定是否继续深入。<br>"+
+        "（获得唯一证据【门前残印】；回战斗学院进行【学院复核】。）",
+        {flags:["observatory_seal_recovered"],items:[{item_name:"门前残印",count:1}]},
+        ["权限残印"]
+    ),f=>f.observatory_guardian_defeated&&!f.observatory_seal_recovered);
+
+    dialogues["失落回廊调查"] = new Dialogue({
+        name:"失落回廊·古代铭文",is_unlocked:false,
+        starting_text:"辨认回廊刻文",ending_text:"离开石环",
+        textlines:{"残阵推演":corridor,"镜廊索引":mirrors,"门前残环":gate,"权限残印":seal}
+    });
+
+    // 可重复任务仅消耗普通怪掉落；唯一证据与 Boss 掉落不作为常驻兑换材料。
+    dialogues["任务阁学姐"].textlines["观星委托-星砂"] = new Textline({
+        name:"【常驻委托】星砂碎屑×20 → 850贡献点",is_unlocked:false,text:"",
+        unlocks:{spec:"repeat_turnin:850:星砂碎屑=20"}
+    });
+    dialogues["任务阁学姐"].textlines["观星委托-铜片"] = new Textline({
+        name:"【常驻委托】观测铜片×15 → 1000贡献点",is_unlocked:false,text:"",
+        unlocks:{spec:"repeat_turnin:1000:观测铜片=15"}
+    });
+    dialogues["任务阁学姐"].textlines["观星委托-棱晶"] = new Textline({
+        name:"【常驻委托】折光棱晶×10 → 1300贡献点",is_unlocked:false,text:"",
+        unlocks:{spec:"repeat_turnin:1300:折光棱晶=10"}
+    });
+    // v0.14.1：后半段地图的三份补充常驻委托。
+    for(const [key,material,count,points] of [
+        ["观星委托-齿片","星盘齿片",18,1100],
+        ["观星委托-残阵","残阵符板",16,1200],
+        ["观星委托-铭片","门庭铭片",12,1500],
+    ]){
+        dialogues["任务阁学姐"].textlines[key] = new Textline({
+            name:`【常驻委托】${material}×${count} → ${points}贡献点`,
+            is_unlocked:false,text:"",unlocks:{spec:`repeat_turnin:${points}:${material}=${count}`}
+        });
+    }
+
 })();
 
 export { dialogues, ma_off_chain, Dialogue, Textline };

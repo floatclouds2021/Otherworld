@@ -25,6 +25,11 @@ import {get_unlocked_skill_rewards, get_next_skill_milestone } from "./skills.js
 // 只对 head / torso / legs / feet 4 个槽生效
 // ======================================================================
 const ARMOR_SETS = {
+    // 观星偏进攻/机动，与黑铁的防御+生命路线错开；4件档包含2件档，不重复叠加。
+    "观星": {name:"观星套装", thresholds:{
+        2:{stats:{agility:{multiplier:1.05},crit_rate:{flat:0.01}},description:"敏捷 +5%，暴击率 +1个百分点"},
+        4:{stats:{agility:{multiplier:1.10},crit_rate:{flat:0.02},attack_power:{multiplier:1.04}},description:"敏捷 +10%，暴击率 +2个百分点，攻击 +4%（含两件套）"}
+    }},
     "黑铁": {name:"黑铁套装", thresholds:{
         2:{stats:{defense:{multiplier:1.15},max_health:{multiplier:1.05}},description:"防御 +15%，生命上限 +5%"},
         4:{stats:{defense:{multiplier:1.25},max_health:{multiplier:1.15}},description:"防御 +25%，生命上限 +15%（含两件套）"}
@@ -187,6 +192,8 @@ character.stats.multiplier = {
 // 套装加成：独立于上面的 flat/multiplier，各自也是 { stat: number } 结构
 character.stats.flat.armor_set = {};
 character.stats.multiplier.armor_set = {};
+// 观星共鸣印为一次性永久属性来源，按存档标记即时计算。
+character.stats.flat.observatory_resonance = {};
 
 // 当前激活的套装（{ set_name: { count, threshold, description } }）
 character.active_armor_sets = {};
@@ -572,7 +579,13 @@ character.stats.add_armor_set_bonus = function() {
         const tiers = Object.keys(set_def.thresholds).map(Number).sort((a, b) => b - a);
         for(const threshold of tiers) {
             if(count >= threshold) {
-                const applied = set_def.thresholds[threshold];
+                const base_tier = set_def.thresholds[threshold];
+                const resonated = set_name === "观星" && threshold === 4 &&
+                    !!window.global_flags?.observatory_resonance_awakened;
+                const applied = resonated ? {
+                    stats:{agility:{multiplier:1.12},crit_rate:{flat:0.03},attack_power:{multiplier:1.06}},
+                    description:"【观星共鸣】敏捷 +12%，暴击率 +3个百分点，攻击 +6%（含两件套）"
+                } : base_tier;
                 new_sets[set_name] = { count, threshold, description: applied.description };
 
                 const stats = applied.stats || {};
@@ -600,6 +613,9 @@ character.stats.add_armor_set_bonus = function() {
             const set_def = ARMOR_SETS[set_name];
             const verb = curr.threshold > prev.threshold ? "提升到" : "降低为";
             log_message(`[${set_def.name}] 套装效果${verb} ${curr.threshold} 件套：${curr.description}`, "location_unlocked");
+        } else if(prev.description !== curr.description) {
+            // 已穿齐四件套时使用共鸣印，不需要重穿装备即可更新说明与属性。
+            log_message(`[${ARMOR_SETS[set_name].name}] 套装共鸣已更新：${curr.description}`, "location_unlocked");
         }
     }
     for(const set_name in prev_sets) {
@@ -800,6 +816,9 @@ character.update_stats = function () {
 
     character.stats.add_all_skill_level_bonus();
     character.stats.add_all_stance_bonus();
+    // 读档、装备变化、使用共鸣印时自动按永久 flag 重建属性，避免重复叠加。
+    character.stats.flat.observatory_resonance = window.global_flags?.observatory_resonance_awakened
+        ? {attack_power:10000, agility:6000, max_health:500000} : {};
     //adding weapons and armors
     //character.stats.flat.equipment.attack_power = character.stats.flat.equipment.attack_power + character.equipment.weapon.getAttack();
     Object.keys(character.stats.full).forEach(function(stat){

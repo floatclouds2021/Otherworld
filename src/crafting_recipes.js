@@ -2392,6 +2392,70 @@ const recipes = {
     }
 });
 
+// v0.14.2 观星护甲：所有战斗区域的可重复掉落都能熔炼为同一种精材。
+// 内甲走 crafting.components，外甲走 forging.components，最终沿用 crafting.equipment 组装。
+;(function(){
+    const sources = [
+        ["星砂碎屑",7,8],
+        ["观测铜片",6,9],
+        ["星盘齿片",5,10],
+        ["残阵符板",5,11],
+        ["折光棱晶",4,12],
+        ["门庭铭片",4,13],
+		["观星星痕",2,13],
+		["回廊镜痕",2,13]
+    ];
+    for(const [source,count,level] of sources){
+        smelting_recipes.items[`观星精材·${source}`] = new ItemRecipe({
+            name:`观星精材·${source}`,recipe_type:"material",recipe_skill:"Smelting",
+            materials:[{material_id:source,count}],
+            result:{result_id:"观星精材",count:1},
+            success_chance:[0.75,1],recipe_level:[1,level]
+        });
+    }
+
+    const interiorParts = [
+        ["头部内甲",2,"观星衬盔"],
+        ["胸部内甲",3,"观星衬甲"],
+        ["腿部内甲",3,"观星腿衬"],
+        ["脚部内甲",2,"观星护足"]
+    ];
+    const exteriorParts = [
+        ["头部外甲",3,"观星头盔"],
+        ["胸部外甲",4,"观星胸甲"],
+        ["腿部外甲",4,"观星腿甲"],
+        ["脚部外甲",3,"观星战靴"]
+    ];
+    for(const [slot,count,result_id] of interiorParts){
+        crafting_recipes.components[slot].materials.push({material_id:"观星精材",count,result_id});
+    }
+    for(const [slot,count,result_id] of exteriorParts){
+        forging_recipes.components[slot].materials.push({material_id:"观星精材",count,result_id});
+    }
+})();
+
+
+// v0.14.3: 两个区域共享掉落各1 + 观星精粹4，合成一次性永久强化道具。
+// 观星精粹由原有观星精材进一步熔炼，不影响八件护甲部件的制作配方。
+;(function(){
+    smelting_recipes.items["提炼观星精粹"] = new ItemRecipe({
+        name:"提炼观星精粹",recipe_type:"material",recipe_skill:"Smelting",
+        materials:[{material_id:"观星精材",count:2}],
+        result:{result_id:"观星精粹",count:1},
+        success_chance:[1,1],recipe_level:[1,1]
+    });
+    crafting_recipes.items["观星共鸣印"] = new ItemRecipe({
+        name:"观星共鸣印",recipe_type:"usable",recipe_skill:"Crafting",
+        materials:[
+            {material_id:"观星星痕",count:1},
+            {material_id:"回廊镜痕",count:1},
+            {material_id:"观星精粹",count:4}
+        ],
+        result:{result_id:"观星共鸣印",count:1},
+        success_chance:[1,1],recipe_level:[1,1]
+    });
+})();
+
 export {recipes, get_recipe_xp_value}
 
 // 北境矿脉：矿石熔炼与净化
