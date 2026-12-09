@@ -10404,38 +10404,38 @@ C3 862'6757'1272          /1395'8386'2445         exp
     const add = (id, rank, xp_value, image, stats, loot_list, description, tags=["unanimate"], spec=[]) => {
         enemy_templates[id] = new Enemy({name:id, description,rank,xp_value,image,realm,size:"medium",tags,spec,stats,loot_list});
     };
-    add("观星残兵",6250,110000,"image/enemy/E3524.png",
+    add("观星残兵",6250,110000,"image/enemy/E9997.png",
         {health:3800000,attack:425000,agility:124000,attack_speed:0.94,defense:29000},
         [{item_name:"星砂碎屑",chance:0.82},{item_name:"观星星痕",chance:0.30},{item_name:"黑铁原矿",chance:0.15}],
         "断阶哨道的快攻巡卫。【节拍反制】对高攻速流派有小幅减伤；可拆取星砂碎屑与观星星痕。",["unanimate"],[97]);
-    add("破损测星偶",6300,130000,"image/enemy/E9998 (2).png",
+    add("破损测星偶",6300,130000,"image/enemy/E9997(1).png",
         {health:4900000,attack:460000,agility:131000,attack_speed:0.82,defense:43000},
         [{item_name:"观测铜片",chance:0.78},{item_name:"观星星痕",chance:0.48},{item_name:"星砂碎屑",chance:0.28}],
         "观测室的刻尺机偶。【硬甲】小幅减伤，可拆出观测铜片及观星星痕。",["unanimate"],[91]);
-    add("镜面窥者",6400,160000,"image/enemy/E9998 (1).png",
+    add("镜面窥者",6400,160000,"image/enemy/E9997(3).jpeg",
         {health:4500000,attack:505000,agility:158000,attack_speed:1.09,defense:28000},
         [{item_name:"星盘齿片",chance:0.82},{item_name:"观星星痕",chance:0.72},{item_name:"星砂碎屑",chance:0.38}],
         "星盘内环中的断镜残影。【镜返】会折返一部分暴击增益，高暴击玩家可转为连续稳攻。",["living"],[96]);
-    add("回廊巡阵偶",6530,175000,"image/enemy/E9998 (2).png",
+    add("回廊巡阵偶",6530,175000,"image/enemy/E9997(2).png",
         {health:5300000,attack:555000,agility:151000,attack_speed:0.90,defense:48000},
         [{item_name:"残阵符板",chance:0.85},{item_name:"回廊镜痕",chance:0.38},{item_name:"观测铜片",chance:0.35}],
         "入口残阵的巡逻机偶。【节拍反制】使过快的连击收益略降，也可拆取残阵符板。",["unanimate"],[97]);
-    add("折光术傀",6660,205000,"image/enemy/E3524.png",
+    add("折光术傀",6660,205000,"image/enemy/E9997(4).jpeg",
         {health:5900000,attack:595000,agility:170000,attack_speed:1.01,defense:47000},
         [{item_name:"折光棱晶",chance:0.78},{item_name:"回廊镜痕",chance:0.62},{item_name:"星砂碎屑",chance:0.25}],
         "折光镜廊的术傀。【重伤】削弱叠层恢复，带群攻可以先清掉术傀。",["unanimate"],[75]);
-    add("门庭执钥者",6810,250000,"image/enemy/E9998 (1).png",
+    add("门庭执钥者",6810,250000,"image/enemy/E9997(5).jpeg",
         {health:7200000,attack:650000,agility:179000,attack_speed:0.96,defense:60000},
         [{item_name:"门庭铭片",chance:0.95},{item_name:"回廊镜痕",chance:0.85},{item_name:"折光棱晶",chance:0.62}],
         "门前庭负责资格核验的执钥者。【禁疗】可短暂压制玩家恢复，优先集火有助于守住血线。",["unanimate"],[70]);
-    add("星核余响",6840,28000,"image/enemy/E9998 (2).png",
+    add("星核余响",6840,28000,"image/enemy/B9997(2).png",
         {health:1250000,attack:365000,agility:128000,attack_speed:0.88,defense:16000},
         [{item_name:"星砂碎屑",chance:0.32}],
         "星阙耗能召唤的临时护卫。生命不高，能量散尽后无法持续存在。");
     enemy_templates["星核余响"].add_to_bestiary = false;
     enemy_templates["无光门守护者·星阙"] = new Enemy({
         name:"无光门守护者·星阙",description:"古代观测体系的守门者。【适应·星核耗散】随生命切换防御、灵敏与攻势。每5次行动耗散一层能量（防御-10%，上限5层），并尝试召唤一名余响护卫；场上最多3个存活敌人、整场最多召唤4名。",
-        rank:6950,xp_value:2050000,image:"image/boss/B4103.png",realm,
+        rank:6950,xp_value:2050000,image:"image/boss/B9997.png",realm,
         size:"large",tags:["unanimate"],spec:[95],
         // 缩短纯磨血；防御会随核能耗散继续下滑，最终阶段转向进攻。
         stats:{health:18500000,attack:1080000,agility:176000,attack_speed:1.02,defense:58000},
