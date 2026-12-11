@@ -2,7 +2,7 @@
 import { clear_action_div} from "./display.js";
 import { current_game_time } from "./game_time.js";
 import { item_templates, getItem, book_stats, setLootSoldCount, loot_sold_count, recoverItemPrices, rarity_multipliers, getArmorSlot, WeaponComponent, TRAITS_POOL, getTraitByName} from "./items.js";
-import { locations } from "./locations.js";
+import { locations, is_retired_location_name } from "./locations.js";
 import { skills, weapon_type_to_skill, which_skills_affect_skill } from "./skills.js";
 import { dialogues, ma_off_chain } from "./dialogues.js";
 import { Enemy, enemy_killcount, enemy_templates } from "./enemies.js";
@@ -5051,9 +5051,9 @@ function update_neko_realm()
 }
 function get_spirit_buff(S3_sp){
     
-    locations["幻境核心 - B1"].is_unlocked = (inf_combat.S3.b1 != 0);
-    locations["幻境核心 - B2"].is_unlocked = (inf_combat.S3.b2 != 0);
-    locations["幻境核心 - B3"].is_unlocked = (inf_combat.S3.b3 != 0);
+    if(locations["幻境核心 - B1"]) locations["幻境核心 - B1"].is_unlocked = (inf_combat.S3.b1 != 0);
+    if(locations["幻境核心 - B2"]) locations["幻境核心 - B2"].is_unlocked = (inf_combat.S3.b2 != 0);
+    if(locations["幻境核心 - B3"]) locations["幻境核心 - B3"].is_unlocked = (inf_combat.S3.b3 != 0);
     //判定自选关解锁
     if(S3_sp == 5){
         log_message(`${character.name} 生命上限提升了20%！`,"enemy_enhanced");
@@ -5072,7 +5072,7 @@ function get_spirit_buff(S3_sp){
         active_effects["灵魂之力 IV"] = new ActiveEffect({...effect_templates["灵魂之力 IV"], duration: 99999999});
     }
     if(S3_sp >= 25){
-        locations["幻境核心 - X"].is_unlocked = true;
+        if(locations["幻境核心 - X"]) locations["幻境核心 - X"].is_unlocked = true;
         log_message(`【左阿】封印完成，全属性降低10081倍！`,"enemy_enhanced");
         log_message(`${character.name} 将全身心的灵魂力量投入幻境！ 攻防敏提升了5亿！`,"enemy_enhanced");
         active_effects["灵魂之力 V"] = new ActiveEffect({...effect_templates["灵魂之力 V"], duration: 99999999});
@@ -5235,7 +5235,7 @@ if(target.spec.includes(57))
                     //2年
                 }
             }
-            if(target.name == "左阿(垂死)[BOSS]"){
+            if(target.name == "左阿(垂死)[BOSS]" && locations["幻境核心·出口"]){
                 locations["幻境核心 - B1"].is_unlocked = false;
                 locations["幻境核心 - B2"].is_unlocked = false;
                 locations["幻境核心 - B3"].is_unlocked = false;
@@ -7217,6 +7217,29 @@ function save_progress() {
 
 function load(save_data) {
     //single loading method
+    // v0.14.4 旧原型地图永久退役：先修复存档，再做任何图鉴/地点/活动还原。
+    // 这里只硬重置位置，不触碰角色属性、装备、货币和主线完成标记。
+    const oldName = save_data?.["current location"];
+    if (is_retired_location_name(oldName) || !locations[oldName]) {
+        console.warn(`[地图兼容] 旧地点 ${String(oldName)} 已不可用，角色送回未知平原。`);
+        save_data["current location"] = "未知平原";
+        save_data.current_activity = null;
+        save_data.is_sleeping = false;
+        save_data.is_reading = false;
+    }
+    if (is_retired_location_name(save_data.last_combat_location) ||
+        (save_data.last_combat_location && !locations[save_data.last_combat_location])) {
+        save_data.last_combat_location = null;
+    }
+    if (is_retired_location_name(save_data.last_location_with_bed) ||
+        (save_data.last_location_with_bed && !locations[save_data.last_location_with_bed])) {
+        save_data.last_location_with_bed = "未知平原";
+    }
+    if (save_data.locations) {
+        for (const name of Object.keys(save_data.locations)) {
+            if (is_retired_location_name(name)) delete save_data.locations[name];
+        }
+    }
     
     //current enemies are not saved
 

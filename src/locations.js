@@ -7462,4 +7462,47 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
         locations["战斗学院"].dialogues.push("观星篇·学院");
 })();
 
-export {locations, location_types, get_location_type_penalty};
+
+// v0.14.4 地图整理：弃用原型遗留章节及其战斗子图。
+// 不能仅在空间锚点隐藏，否则旧存档仍能通过连接入口或传送保留这些地点。
+const RETIRED_LOCATION_ROOTS = new Set([
+    "飞云阁", "纯白冰原", "极寒冰城", "极寒冰宫", "时封水牢",
+    "水牢洞府", "水牢深处", "水牢走廊", "传承幻境",
+    "纳家宝库", "狩猎大赛·城门战", "狩猎大赛·密林战",
+    "狩猎大赛·补给点", "狩猎大赛·古墓战", "毬毬山谷",
+    "山谷秘境", "Town outskirts", "Slums", "Town farms"
+]);
+const RETIRED_LOCATION_PREFIXES = [
+    "纯白冰原 -", "极寒冰宫 -", "时封水牢 -", "传承幻境 -",
+    "幻境核心", "纳家宝库 -", "狩猎大赛·", "城门战 -",
+    "密林战 -", "古墓战 -", "毬毬山谷 -"
+];
+const RETIRED_LOCATION_CHILDREN = new Set([
+    "Fight off the assailant", "Sparring with the village guard (heavy)",
+    "Sparring with the village guard (quick)", "Suspicious wall"
+]);
+function is_retired_location_name(name) {
+    return typeof name === "string" && (
+        RETIRED_LOCATION_ROOTS.has(name) || RETIRED_LOCATION_CHILDREN.has(name) ||
+        RETIRED_LOCATION_PREFIXES.some(prefix => name.startsWith(prefix))
+    );
+}
+;(function removeLegacyLocationRegistry() {
+    const removed = [];
+    for (const name of Object.keys(locations)) {
+        if (!is_retired_location_name(name)) continue;
+        delete locations[name];
+        removed.push(name);
+    }
+    // 原型地点被注销后，连到它们的旧入口也必须移除。
+    for (const place of Object.values(locations)) {
+        if (!Array.isArray(place.connected_locations)) continue;
+        place.connected_locations = place.connected_locations.filter(link => {
+            const destination = link?.location;
+            return !!destination && locations[destination.name] === destination;
+        });
+    }
+    if (removed.length) console.info(`[地图整理] 已注销 ${removed.length} 个旧地点/战斗子图。`);
+})();
+
+export {locations, location_types, get_location_type_penalty, is_retired_location_name};
