@@ -556,6 +556,7 @@ function enemyIncomingDamage(target, rawDamage) {
     if(target.spec.includes(27)) dmg *= 0.9;                                  // 柔骨
     if(target.spec.includes(91)) dmg *= 0.9;                                  // 硬甲（冲锋类敌人）
     if(target.spec.includes(94) && target.stats.health > target.stats.max_health * 0.7) dmg *= 0.75; // 血纹护体
+    dmg *= archiveDefenseMul(target,false); // 零号记录护盾；影步/溅射等亦不可绕过核心
     if(target.spec.includes(37)) dmg *= Math.max(1 - target.stats.health / character.stats.full.health, 0); // 散华
     if(target.spec.includes(68)) dmg *= Math.max(1 - 0.1 * target.stats.health / character.stats.full.health, 0); // 散华·改
     if(target.spec.includes(72)) {                                            // 守护
@@ -633,6 +634,82 @@ function starGateEnergyTurn(boss, round) {
     }
     update_displayed_enemies();
     update_displayed_health_of_enemies();
+}
+
+/** 98·权限重归档：三个阶段 + 可被玩家集火的记录核心。 */
+function hasActiveArchiveCore() {
+    return !!current_enemies?.some(e=>e?.is_alive && e.name === "归档记录核" && e.stats?.health > 0);
+}
+function archiveDefenseMul(target,critted=false) {
+    if(!target?.spec?.includes(98) || !target?.is_alive) return 1;
+    const ratio=target.stats.health/Math.max(1,target.stats.max_health);
+    if(ratio<=0.35 || !hasActiveArchiveCore()) return 1;
+    if(ratio>0.70) return 0.80;
+    const mode=target.archive_state?.mode||"稳攻";
+    if(mode==="快攻") return character.stats.full.attack_speed>1.4?0.74:0.90;
+    if(mode==="暴击") return critted?0.65:0.92;
+    if(mode==="恢复") return 0.88;
+    return 0.88;
+}
+function archiveChooseMode() {
+    const a=character.stats.full;
+    const score={
+        "快攻":Math.max(0,(a.attack_speed||0)-1.2)/0.65,
+        "暴击":Math.max(0,(a.crit_rate||0)-0.20)/0.30,
+        "恢复":Math.max(0,(a.health_regeneration_percent||0)-0.8)/1.6
+    };
+    const modes=Object.entries(score).sort((x,y)=>y[1]-x[1]);
+    return modes[0][1]>0.10?modes[0][0]:"稳攻";
+}
+function updateArchiveBossPhase(boss) {
+    if(!boss?.stats || !boss?.spec?.includes(98)) return;
+    if(!boss.archive_state) boss.archive_state={base_attack:boss.stats.attack,
+        base_defense:boss.stats.defense,phase:0,mode:"待分析",turns:0,cores:1};
+    const state=boss.archive_state;
+    const ratio=boss.stats.health/Math.max(1,boss.stats.max_health);
+    const phase=ratio>0.70?1:ratio>0.35?2:3;
+    boss.stats.defense=Math.round(state.base_defense*(phase===3?0.68:1));
+    boss.stats.attack=Math.round(state.base_attack*(phase===3?1.48:phase===2?1.10:1));
+    if(state.phase!==phase){
+        state.phase=phase;
+        if(phase===2) state.mode=archiveChooseMode();
+        const title=["","Ⅰ·记录","Ⅱ·纠错","Ⅲ·权限崩解"][phase];
+        log_message(`【权限重归档】零号进入${title}${phase===2?`，识别玩家流派：${state.mode}`:""}。`,"enemy_enhanced");
+        if(current_enemies?.includes(boss)) update_displayed_enemies();
+    }
+}
+function archiveBossTurn(boss,round) {
+    if(!boss?.is_alive || !boss?.spec?.includes(98) || !current_enemies) return;
+    updateArchiveBossPhase(boss);
+    const state=boss.archive_state;
+    if(!Number.isInteger(round) || round<=0 || round%4!==0 || state.turns===round) return;
+    state.turns=round;
+    if(state.phase===3){
+        log_message("【权限崩解】零号已停止修复记录核心，防御下降，进入强攻。","enemy_enhanced");
+        return;
+    }
+    if(state.cores>=3 || hasActiveArchiveCore()) return;
+    const living=current_enemies.filter(e=>e?.is_alive).length;
+    if(living>=3 || current_enemies.length>=8) return;
+    const template=enemy_templates["归档记录核"];
+    if(!template) return;
+    const summon=new Enemy({
+        name:template.name,description:template.description,xp_value:0,
+        stats:{...template.stats,health:template.stats.health},rank:template.rank,
+        loot_list:[],spec:[],realm:template.realm,image:template.image,
+        size:template.size,add_to_bestiary:false
+    });
+    summon.pos=current_enemies.length;summon.is_alive=true;
+    const id=summon.pos;
+    current_enemies.push(summon);
+    enemy_attack_cooldowns[id]=1/summon.stats.attack_speed;
+    enemy_timer_variance_accumulator[id]=0;
+    enemy_timer_adjustment[id]=0;
+    enemy_timers[id]=[Date.now(),Date.now()];
+    state.cores++;
+    log_message(`【记录重建】零号重建了第${state.cores}/3枚记录核心。打碎它以解除校正减伤！`,"enemy_enhanced");
+    update_displayed_enemies();update_displayed_health_of_enemies();
+    do_enemy_attack_loop(id,0,1,true);
 }
 
 /** ★ v0.10 时封：当前应处的层数（战斗中每10秒一层，最多4层） */
@@ -869,6 +946,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     if(["魔犀栖息地","黑水溪谷"].includes(location_name)) ensure_blackwater_entrance();
     if(["战斗学院", "丹盟", "主城", "归途旧驿道"].includes(location_name)) repair_return_shadow_unlocks();
     if(["战斗学院","归途旧驿道","古代观星台","失落回廊"].includes(location_name)) repair_observatory_unlocks();
+    if(["战斗学院","丹盟","主城","失落回廊","沉星接驳道","封存档案廊","内侧核验庭","任务阁"].includes(location_name)) repair_echo_unlocks();
     
 	if(location_name !== current_location?.name && location.is_finished && !location.is_arena) {
 		return;
@@ -2915,7 +2993,10 @@ function set_new_combat({enemies} = {}) {
         //console.log("标记了第",id,"位敌人")
     }
     clear_all_enemy_attack_loops();
-    for(const enemy of current_enemies) updateStarGateAdaptation(enemy);
+    for(const enemy of current_enemies) {
+        updateStarGateAdaptation(enemy);
+        updateArchiveBossPhase(enemy);
+    }
     apply_weapon_spawn_traits();   // ★ 新增，放在这里
     let character_attack_cooldown = 1/(character.stats.full.attack_speed);
     enemy_attack_cooldowns = [...current_enemies.map(x => 1/x.stats.attack_speed)];
@@ -3960,7 +4041,84 @@ function quest_hint_main_text(){
         return hint("守门者已败。回【失落回廊】查看【权限残印】，取回唯一的古代权限证据。");
     if(!global_flags.observatory_story_complete)
         return hint("携【星盘拓片】与【门前残印】回【战斗学院】，在【观星遗痕·学院档案】完成【学院复核】。");
-    return hint("——【当前版本终点 · 北境篇《观星遗痕》】——<br>古代守门者已被击败，学院封存了权限残印。无光之门仍未开启；后续可继续探索观星台与回廊、在任务阁兑换材料。");
+    // 无光回声：必须读完上一章终点改成的前情，再按调查 → 清怪 → 调查依次解锁。
+    if(!global_flags.echo_recap_done)
+        return hint("【北境篇·无光回声】在【战斗学院】的【观星遗痕·学院档案】阅读更新后的【前情提要】。");
+    if(!global_flags.echo_council_started)
+        return hint("打开【无光回声·三方会审】，向校长展示门前残印并启动复核。");
+    if(!global_flags.echo_danmeng_done)
+        return hint("前往【丹盟】请林大师复核残印中的生命纹路。");
+    if(!global_flags.echo_elf_done)
+        return hint("前往【主城】找精灵商会的艾莉希尔比对失名古代记录。");
+    if(!global_flags.echo_route_authorized)
+        return hint("回【战斗学院】完成三方合议，确定进入【沉星接驳道】的路线。");
+    if(!global_flags.echo_front_cleared)
+        return hint("在【沉星接驳道】清理【残轨哨区】，然后调查旧轨。");
+    if(!global_flags.echo_rail_inspected)
+        return hint("在【沉星接驳道】调查【断轨调查】，找到旧式转运站入口。");
+    if(!global_flags.echo_station_cleared)
+        return hint("清理【旧式转运站】，留意双怪与三怪混编。");
+    if(!global_flags.echo_signal_repaired)
+        return hint("回【沉星接驳道】修复【逆光信标】，揭开封存档案廊入口。");
+    if(!global_flags.echo_shelf_cleared)
+        return hint("进入【封存档案廊】，先清理【失名书架】中的抄录体。");
+    if(!global_flags.echo_names_read)
+        return hint("回【封存档案廊】调查【访客失名】，阅读被涂抹的访问名单。");
+    if(!global_flags.echo_central_cleared)
+        return hint("清理【校验中枢】，取得另一套时间记录。");
+    if(!global_flags.echo_index_verified)
+        return hint("在【封存档案廊】完成【校验中枢】调查，寻找内侧核验庭。");
+    if(!global_flags.echo_mirror_cleared)
+        return hint("前往【内侧核验庭】清理【镜检前厅】，探索记录核的用途。");
+    if(!global_flags.echo_token_examined)
+        return hint("调查【核验铜牌】，了解记录核如何保护归档者。");
+    if(!global_flags.echo_array_cleared)
+        return hint("清理【执行阵列】的三人混编守卫，再启动零号归档。");
+    if(!global_flags.echo_boss_awakened)
+        return hint("在【内侧核验庭】触发【零号启动】，解锁权限归档者挑战。");
+    if(!global_flags.echo_boss_defeated)
+        return hint("挑战【权限归档者·零号】。先击碎记录核解除防御，第三阶段留意重伤。");
+    if(!global_flags.echo_archive_page_recovered)
+        return hint("归档者已败。在【内侧核验庭】收取【访客残页】。");
+    if(!global_flags.echo_story_complete)
+        return hint("带【零号档案残页】回【战斗学院】完成【无光回声·三方会审】的【残页复核】。");
+    return hint("——【当前版本终点 · 北境篇《无光回声》】——<br>零号档案留下了早于穿越的矛盾登记。六张新战斗图可反复刷取材料与回声护甲部件。");
+}
+
+/** v0.15.0 从剧情 flag 修复无光回声入口，不补写未发生的调查/战斗记录。 */
+function repair_echo_unlocks(){
+    if(!global_flags.observatory_story_complete) return;
+    if(dialogues["无光回声·学院"]) dialogues["无光回声·学院"].is_unlocked=!!global_flags.echo_recap_done;
+    if(global_flags.echo_council_started){
+        if(dialogues["无光回声·丹盟"])dialogues["无光回声·丹盟"].is_unlocked=true;
+        if(dialogues["无光回声·精灵商会"])dialogues["无光回声·精灵商会"].is_unlocked=true;
+    }
+    const grant=(flag,places,talks=[])=>{
+        if(!global_flags[flag]) return;
+        for(const name of places){if(locations[name])locations[name].is_unlocked=true;}
+        for(const name of talks){if(dialogues[name])dialogues[name].is_unlocked=true;}
+    };
+    grant("echo_route_authorized",["沉星接驳道","沉星接驳道 - 残轨哨区"],["沉星接驳道调查"]);
+    grant("echo_rail_inspected",["沉星接驳道 - 旧式转运站"]);
+    grant("echo_signal_repaired",["封存档案廊","封存档案廊 - 失名书架"],["封存档案廊调查"]);
+    grant("echo_names_read",["封存档案廊 - 校验中枢"]);
+    grant("echo_index_verified",["内侧核验庭","内侧核验庭 - 镜检前厅"],["内侧核验庭调查"]);
+    grant("echo_token_examined",["内侧核验庭 - 执行阵列"]);
+    if(global_flags.echo_boss_awakened && locations["无光回声 - 权限归档者"] &&
+       !locations["无光回声 - 权限归档者"].is_finished)
+        locations["无光回声 - 权限归档者"].is_unlocked=true;
+    if(global_flags.echo_boss_defeated && locations["无光回声 - 权限归档者"])
+        locations["无光回声 - 权限归档者"].is_finished=true;
+    // 学院任务阁交换只在完成对应区域探索后显示。
+    const taskKeys=[
+        ["echo_route_authorized",["接驳-残轨","接驳-信标"]],
+        ["echo_signal_repaired",["档案-名册","档案-校验"]],
+        ["echo_index_verified",["核验-铜牌","核验-阵列"]]
+    ];
+    for(const [flag,names] of taskKeys){
+        if(!global_flags[flag])continue;
+        for(const name of names){const line=dialogues["任务阁学姐"]?.textlines[`回声委托-${name}`];if(line)line.is_unlocked=true;}
+    }
 }
 
 /**
@@ -4155,6 +4313,9 @@ function do_enemy_attack_loop(enemy_id, count, E_round = 1,isnew = false) {//E_r
 
                 if(current_enemies && current_enemies[enemy_id]?.is_alive && current_enemies[enemy_id].spec.includes(95)) {
                     starGateEnergyTurn(current_enemies[enemy_id], E_round);
+                }
+                if(current_enemies && current_enemies[enemy_id]?.is_alive && current_enemies[enemy_id].spec.includes(98)) {
+                    archiveBossTurn(current_enemies[enemy_id], E_round);
                 }
                 if(current_enemies != null) if(current_enemies[enemy_id].spec.includes(90) && E_round % 5 == 0)//冲锋：每5回合一次
                 {
@@ -4693,6 +4854,13 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
     {
         E_atk_mul_f *= Math.min(100,attacker.stats.health / character.stats.full.health);
     }//生命限制
+    if(attacker.spec.includes(98)) {
+        updateArchiveBossPhase(attacker);
+        if(attacker.archive_state?.phase === 2 && attacker.archive_state.mode === "恢复" && hasActiveArchiveCore()) {
+            E_atk_mul_f *= 1.15;
+            spec_hint += "[生命纠错+15%]";
+        }
+    }
     if(attacker.spec.includes(92) && attacker.stats.health <= attacker.stats.max_health * 0.5)
     {
         E_atk_mul_f *= 1.5;
@@ -4876,10 +5044,13 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
     }
 
     // ★ v0.12 重伤：命中后削弱生命恢复 7%/层（最多 5 层，8 秒未再命中则失效）
+    // 零号第三阶段以重伤模拟权限干扰；玩家可用灵宠净化策略反制。
+    const archiveWound = attacker.spec.includes(98) && damage_taken > 0 &&
+        attacker.stats.health <= attacker.stats.max_health * 0.35 && Math.random() < 0.22;
     const bloodlineWound = attacker.spec.includes(94) && damage_taken > 0 &&
         attacker.stats.health <= attacker.stats.max_health * 0.7 &&
         Math.random() < (attacker.stats.health <= attacker.stats.max_health * 0.3 ? 0.35 : 0.25);
-    if((attacker.spec.includes(75) && damage_taken > 0) || bloodlineWound){
+    if((attacker.spec.includes(75) && damage_taken > 0) || bloodlineWound || archiveWound){
         const wound = active_effects["重伤"];
         if(!wound){
             const eff = new ActiveEffect({...effect_templates["重伤"], duration: 8});
@@ -5493,6 +5664,12 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
             damage_dealt *= (1 - rate);
             Spec_E += `[节拍反制-${Math.round(rate*100)}%]`;
         }
+        // 98·零号：不同伤害途径都检查记录核心，不在面板上做虚假的防御修改。
+        if(target.spec.includes(98)) {
+            const factor=archiveDefenseMul(target,critted);
+            damage_dealt *= factor;
+            if(factor!==1) Spec_E += `[归档护盾-${Math.round((1-factor)*100)}%]`;
+        }
         // ★ v0.08 守护：每有一只存活的魔犬，受到的伤害降低20%（最多80%）
         if(target.spec.includes(72)){
             const dogs = current_enemies ? current_enemies.filter(e => e && e.is_alive && e.spec && e.spec.includes(71)).length : 0;
@@ -5514,6 +5691,7 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
         b_health = b_health_before;
         target.stats.health -= damage_dealt;
         if(target.stats.health > 0 && target.spec.includes(95)) updateStarGateAdaptation(target);
+        if(target.stats.health > 0 && target.spec.includes(98)) updateArchiveBossPhase(target);
 
         // ★ 只记录死亡状态，不立即处理；等到函数末尾统一处理
         target_is_dead = (target.stats.health <= 0);
@@ -7995,6 +8173,8 @@ function load(save_data) {
     // 老档补：栖息地已开但兽群图还锁着（要在切换地点之前修，列表才会重绘）
     repair_habitat_unlock();
     ensure_blackwater_entrance();
+    repair_observatory_unlocks();
+    repair_echo_unlocks();
     change_location(save_data["current location"]);
 
     //set activity if any saved

@@ -2456,6 +2456,29 @@ const recipes = {
     });
 })();
 
+// v0.15.0 各战斗图专属素材熔炼后进入内/外甲部件制作，避免普通合成直接出整件护甲。
+;(function(){
+    const plans=[
+        ["残轨铁屑",8,"头部内甲","回声额衬",false],
+        ["逆光导线",7,"胸部内甲","回声护心衬",false],
+        ["失名纸片",6,"头部外甲","回声头盔",true],
+        ["封存墨晶",6,"胸部外甲","回声胸甲",true],
+        ["核验铜牌",5,"腿部外甲","回声腿甲",true],
+        ["归档铭片",5,"脚部外甲","回声战靴",true]
+    ];
+    for(const [material,count,slot,result_id,forging] of plans){
+        const refined=`${material}·回声坯`;
+        smelting_recipes.items[`精炼回声·${material}`]=new ItemRecipe({
+            name:`精炼回声·${material}`,recipe_type:"material",recipe_skill:"Smelting",
+            materials:[{material_id:material,count}],result:{result_id:refined,count:1},
+            success_chance:[0.8,1],recipe_level:[1,14]
+        });
+        (forging?forging_recipes:crafting_recipes).components[slot].materials.push({
+            material_id:refined,count:1,result_id
+        });
+    }
+})();
+
 export {recipes, get_recipe_xp_value}
 
 // 北境矿脉：矿石熔炼与净化

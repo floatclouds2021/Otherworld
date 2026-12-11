@@ -5875,4 +5875,135 @@ dialogues["任务阁学姐"].textlines["北境委托-精粹"] = new Textline({na
 
 })();
 
+// v0.15.0 北境篇·无光回声：将上一章末尾转为前情，新增分支核验与章节终点。
+;(function(){
+    const flags = () => window.global_flags || {};
+    const once = (name,text,unlocks={},key=null,predicate=()=>true) => {
+        const line=new Textline({name,text,unlocks,locks_lines:key?[key]:[]});
+        line.getDynamicVisibility=()=>!line.is_finished && !!predicate(flags());
+        return line;
+    };
+    const old = dialogues["观星篇·学院"]?.textlines?.["当前版本终点"];
+    if(old){
+        // 保留旧键和旧存档保存的 textline 状态；即使之前查看过旧终点，仍可再点前情。
+        old.name="【前情提要】观星遗痕·无光门前";
+        old.text="<b style='color:#e8c99b'>—— 前情提要 ·《观星遗痕》——</b><br>"+
+            "密函的观测编号指向北境古代观星台。你与洛恩清理断阶、还原残镜、重启星盘，发现地下失落回廊记录的并不是开门方法，而是访客的生命状态。<br>"+
+            "在门前庭，守门者星阙不断消耗星核并召唤余响护卫；击败它后获得【门前残印】。学院三方复核确认：邪教血纹是伪造通行资格的危险模仿，古代装置却会正常识别生命特征。<br>"+
+            "然而残印中的登记日早于主角来到异界的时间。林大师决定检查生命纹路，精灵商会将对照被涂抹的古代档案。<br>"+
+            "<span style='color:#e8d39d'>（阅读完前情后，在战斗学院查看《无光回声·三方会审》。）</span>";
+        if(!old.unlocks.flags.includes("echo_recap_done")) old.unlocks.flags.push("echo_recap_done");
+        if(!old.unlocks.dialogues.includes("无光回声·学院")) old.unlocks.dialogues.push("无光回声·学院");
+        old.getDynamicVisibility=()=>!!flags().observatory_story_complete;
+    }
+    const council = once("（展示门前残印，启动无光之门复核）",
+        "学院议事厅里，门前残印与星盘拓片并排浮在封印阵上。<br>"+
+        "韩墨白指出，古代名册不是一张有形的纸，而是一套每次访问都会更新的生命记录。你留下的痕迹，与古代某段被抹去的访客档案高度吻合。<br>"+
+        "『先不要开启门后通路。』校长说道，『请林大师检验气息是否遭到血纹污染，再让精灵商会查清日期。』<br>"+
+        "（前往丹盟与主城精灵商会分别查证，两份报告完成后回学院合议。）",
+        {flags:["echo_council_started"],dialogues:["无光回声·丹盟","无光回声·精灵商会"]},
+        "议事厅初检",f=>f.observatory_story_complete&&f.echo_recap_done&&!f.echo_council_started);
+    const authorize=once("（合议：确定门后接驳道的安全路线）",
+        "林大师测出残印具有自校验的生命纹路，纯化后的魔犀牛王靠近时也不会受到侵蚀。<br>"+
+        "精灵商会的旧簿却记录着同样的访问日期，而那时主角尚未来到这个世界。艾莉希尔指出，名册里有一段身份被划去，时间却没有改动。<br>"+
+        "洛恩在残印内侧找到一条隐藏的回路：守门者后方还有沉星接驳道，里面的档案比无光之门更古老。<br>"+
+        "（解锁【沉星接驳道】与【残轨哨区】。先清理战斗图，再调查残轨线索。）",
+        {flags:["echo_route_authorized"],locations:["沉星接驳道","沉星接驳道 - 残轨哨区"],dialogues:["沉星接驳道调查"]},
+        "合议确认路线",f=>f.echo_council_started&&f.echo_danmeng_done&&f.echo_elf_done&&!f.echo_route_authorized);
+    const report=once("（向校长提交零号档案残页）",
+        "你将零号归档者留下的残页交回学院。林大师发现它并没有记录完整姓名，而是列着两套相互矛盾的生命起源：『已入境』与『尚未出现』。<br>"+
+        "艾莉希尔确认：被划去的时间比主角穿越早得多，绝不是邪教最近伪造的墨迹。她建议先保存原件，不急于在未修复的古门前试验。<br>"+
+        "【系统：检索到早期访问记录。当前权限不足，记录被封存。】<br>"+
+        "韩墨白将三方拓本分别封入档案盒：『这一次，我们先保住证据，再谈后面的门。』<br>"+
+        "（完成北境篇《无光回声》；六张战斗图继续开放，用于刷取各地图的回声护甲材料。）",
+        {flags:["echo_story_complete"]},"残页复核",f=>f.echo_archive_page_recovered&&!f.echo_story_complete);
+    const end = new Textline({
+        name:"【当前版本终点】北境篇·无光回声",
+        text:"<b style='color:#e8c99b'>—— 当前版本终点 ·《无光回声》 ——</b><br>"+
+             "<b>重要流程：</b>学院三方复核门前残印；林大师确认生命纹路未受污染；精灵商会复原被抹去的访客日期；清理沉星接驳道、封存档案廊和内侧核验庭；击败【权限归档者·零号】。<br>"+
+             "<b>新发现：</b>古代档案同时写有『已入境』与『尚未出现』两套矛盾登记，主角的系统只能读取残缺访问权限。<br>"+
+             "<b>未解之谜：</b>谁删掉了名册上的身份？为何留下了早于穿越时间的访问记录？真正无光之门的内层通往哪里？<br>"+
+             "<span style='color:#e8d39d'>当前版本到此；六张战斗图可反复刷取各自的精炼材料、锻造回声护甲部件。</span>"
+    });
+    end.getDynamicVisibility=()=>!!flags().echo_story_complete;
+    dialogues["无光回声·学院"] = new Dialogue({name:"无光回声·三方会审",is_unlocked:false,
+        starting_text:"无光回声 · 学院议事厅",ending_text:"暂离议事厅",
+        textlines:{"议事厅初检":council,"合议确认路线":authorize,"残页复核":report,"当前版本终点":end}});
+    const dan=once("（请林大师复核残印里的生命状态）",
+        "林大师先用净化符确认血纹没有残留，再用银针触碰残印中的两个时间刻度。光芒竟分别指向不同的生命起点。<br>"+
+        "『这是一次正常的登记，但登记对象似乎经历过不属于这片天地的旅程。』他叮嘱你不要拿魔化宝石直接灌注残印。<br>"+
+        "（已完成丹盟查证；前往精灵商会，或回学院继续等待另一份报告。）",
+        {flags:["echo_danmeng_done"]},"生命核验",f=>f.echo_council_started&&!f.echo_danmeng_done);
+    dialogues["无光回声·丹盟"]=new Dialogue({name:"无光回声·林大师复核",is_unlocked:false,
+        starting_text:"生命纹路复核",ending_text:"告辞",textlines:{"生命核验":dan}});
+    const elf=once("（请艾莉希尔比对古代访客登记）",
+        "艾莉希尔摊开精灵商会库存的旧纸档，日蚀刻度与门前残印的日期彼此呼应，唯有登记者的姓名缺失。<br>"+
+        "『当时没有人知道你会来到异界。』她指着印记，『与其说预知了一个人，不如说那台古代装置只认生命留下的回声。』<br>"+
+        "（精灵商会已提供日期复核；带回学院合议。）",
+        {flags:["echo_elf_done"]},"失名记录",f=>f.echo_council_started&&!f.echo_elf_done);
+    dialogues["无光回声·精灵商会"]=new Dialogue({name:"无光回声·精灵旧档",is_unlocked:false,
+        starting_text:"古代访客档案",ending_text:"收好旧簿",textlines:{"失名记录":elf}});
+    const road=once("（清理残轨哨区后检查断裂的车轨）",
+        "残轨哨区的旧守卫停止运作，洛恩发现轨道是从门里向外运输档案的。沿着刻有『回收』的铜管，你们摸到一处被封存的转运厅。<br>"+
+        "（解锁【旧式转运站】，其中守卫会以节拍反制提高高攻速流派的战斗压力。）",
+        {flags:["echo_rail_inspected"],locations:["沉星接驳道 - 旧式转运站"]},
+        "断轨调查",f=>f.echo_front_cleared&&!f.echo_rail_inspected);
+    const signal=once("（修复转运厅的逆光信标）",
+        "转运厅深处的残破信标仍向门内发送空白编号。你与洛恩调节铜针位置，逆光一闪，旁侧书柜的墙壁缓缓升起。<br>"+
+        "【系统：检测到批量归档通道。未知权限等待验证。】<br>"+
+        "（解锁【封存档案廊】与第一张【失名书架】战斗图。）",
+        {flags:["echo_signal_repaired"],locations:["封存档案廊","封存档案廊 - 失名书架"],dialogues:["封存档案廊调查"]},
+        "逆光信标",f=>f.echo_station_cleared&&f.echo_rail_inspected&&!f.echo_signal_repaired);
+    dialogues["沉星接驳道调查"]=new Dialogue({name:"沉星接驳道·遗存调查",is_unlocked:false,
+        starting_text:"查看接驳道",ending_text:"结束调查",textlines:{"断轨调查":road,"逆光信标":signal}});
+    const namecheck=once("（检查书架上被删去姓名的访客名册）",
+        "失名书架的档案卡片没有姓名，只有境界、气息和访问时间。每张卡的背面都有相同的灰白指纹，像有人把整段身份删除。<br>"+
+        "（解锁【校验中枢】，新的封存机偶会守护未损坏的记录。）",
+        {flags:["echo_names_read"],locations:["封存档案廊 - 校验中枢"]},
+        "访客失名",f=>f.echo_shelf_cleared&&!f.echo_names_read);
+    const central=once("（将两套时间记录交叉校验）",
+        "校验中枢仍保留两份互不承认的名单：一份写着主角尚未进入异界，另一份却早已记录了他的生命回声。<br>"+
+        "洛恩推断这里的守卫并非保护秘密，而是阻止矛盾记录同时公开。通道末端出现一座没有窗户的核验庭。<br>"+
+        "（解锁【内侧核验庭】与【镜检前厅】。）",
+        {flags:["echo_index_verified"],locations:["内侧核验庭","内侧核验庭 - 镜检前厅"],dialogues:["内侧核验庭调查"]},
+        "校验中枢",f=>f.echo_central_cleared&&f.echo_names_read&&!f.echo_index_verified);
+    dialogues["封存档案廊调查"]=new Dialogue({name:"封存档案廊·访客名册",is_unlocked:false,
+        starting_text:"翻检封存档案",ending_text:"合上档册",textlines:{"访客失名":namecheck,"校验中枢":central}});
+    const seal=once("（调查镜检前厅的核验铜牌）",
+        "一排破碎铜牌记载着核心记录的运行方式：每四次管理者行动便会尝试重建一枚可攻击的记录核心。<br>"+
+        "只要核心仍在，后方归档者便能读取玩家的进攻方式并降低所受伤害；打碎核心可令校正暂时失效。<br>"+
+        "（解锁【执行阵列】，继续调查真正的归档者。）",
+        {flags:["echo_token_examined"],locations:["内侧核验庭 - 执行阵列"]},
+        "核验铜牌",f=>f.echo_mirror_cleared&&!f.echo_token_examined);
+    const launch=once("（解除执行阵列封锁，启动零号归档程序）",
+        "执行阵列熄灭后，中央白玉盘上出现一行古字：『异常生命信息，进入重归档程序。』<br>"+
+        "一道机械声音传来：『记录状态、纠正偏差、封存残余。』归档者零号随即苏醒，身边浮着可被破坏的记录核心。<br>"+
+        "【系统：外部权限申请被拒绝。建议先破坏记录核心，解除保护后再攻击主体。】<br>"+
+        "（解锁一次性挑战【无光回声 - 权限归档者】；三阶段会在战斗栏显示，净化灵宠可缓解终局重伤。）",
+        {flags:["echo_boss_awakened"],locations:["无光回声 - 权限归档者"]},
+        "零号启动",f=>f.echo_array_cleared&&f.echo_token_examined&&!f.echo_boss_awakened);
+    const recover=once("（从零号残骸中收起未销毁的访客残页）",
+        "归档者零号的指示灯逐一熄灭，它最后的命令并不是抹除访客，而是『保留矛盾记录』。<br>"+
+        "你找到一枚尚可阅读的残页：同一条生命记录同时标注『已入境』与『尚未出现』，落款却被更高权限抹去。<br>"+
+        "【系统：检测到异常早期访问记录。当前权限不足。】<br>"+
+        "（获得唯一【零号档案残页】；返回【战斗学院】进行三方归档。）",
+        {flags:["echo_archive_page_recovered"],items:[{item_name:"零号档案残页",count:1}]},
+        "访客残页",f=>f.echo_boss_defeated&&!f.echo_archive_page_recovered);
+    dialogues["内侧核验庭调查"]=new Dialogue({name:"内侧核验庭·权限档案",is_unlocked:false,
+        starting_text:"查看权限核验台",ending_text:"暂离核验庭",
+        textlines:{"核验铜牌":seal,"零号启动":launch,"访客残页":recover}});
+    // 任务阁长期可重复兑换六个区域材料，不使用唯一残页。
+    const commissions=[
+        ["接驳-残轨","残轨铁屑",24,950],["接驳-信标","逆光导线",20,1100],
+        ["档案-名册","失名纸片",18,1250],["档案-校验","封存墨晶",15,1450],
+        ["核验-铜牌","核验铜牌",12,1700],["核验-阵列","归档铭片",10,1950]
+    ];
+    for(const [id,material,count,points] of commissions){
+        dialogues["任务阁学姐"].textlines[`回声委托-${id}`] = new Textline({
+            name:`【常驻委托】${material}×${count} → ${points}贡献点`,is_unlocked:false,
+            text:"",unlocks:{spec:`repeat_turnin:${points}:${material}=${count}`}
+        });
+    }
+})();
+
 export { dialogues, ma_off_chain, Dialogue, Textline };

@@ -8858,6 +8858,48 @@ item_templates["无落款密函"].no_sell = true;
     item_templates["观星共鸣印"].no_sell = true;
 })();
 
+// v0.15.0 六张常驻图各有独立物资→熔炼坯→回声护甲部件。
+;(function(){
+    const materials=[
+        ["残轨铁屑","从沉星接驳道断轨哨区回收的金属细屑。"],
+        ["逆光导线","转运站信标上可用于织造护心内衬的铜丝。"],
+        ["失名纸片","访客档卡残片，带有无法辨认的纹路。"],
+        ["封存墨晶","校验中枢墨纹凝出的坚硬晶体。"],
+        ["核验铜牌","内侧核验庭的铜质资质校验牌。"],
+        ["归档铭片","最深执行阵列拆下的机械铭片。"]
+    ];
+    for(const [name,description] of materials){
+        item_templates[name]=new OtherItem({id:name,name,description,value:3200,image:"image/item/ancient_shard.png"});
+        const refined=`${name}·回声坯`;
+        item_templates[refined]=new OtherItem({id:refined,name:refined,
+            description:`将${name}熔炼为可用于制作指定回声护甲部件的坯料。`,
+            value:5300,image:"image/item/alloy_fragment.png"});
+    }
+    const interiors=[
+        ["回声额衬","helmet interior",1490,{agility:{flat:9000}},"由残轨铁屑锻成的细密内衬。"],
+        ["回声护心衬","chestplate interior",2080,{max_health:{flat:1200000}},"由逆光导线编织的护心内甲。"]
+    ];
+    for(const [name,component_type,base_defense,stats,description] of interiors){
+        item_templates[name]=new Armor({id:name,name,component_type,component_tier:5,
+            base_defense,stats,description,value:21e6,image:"image/item/beast_armor.png",quality:100});
+    }
+    const exteriors=[
+        ["回声头盔","helmet exterior",2180,{defense:{flat:480},agility:{flat:1500}}],
+        ["回声胸甲","chestplate exterior",2880,{defense:{flat:690},max_health:{flat:150000}}],
+        ["回声腿甲","leg armor exterior",2500,{defense:{flat:550},agility:{flat:1900}}],
+        ["回声战靴","shoes exterior",1960,{defense:{flat:390},agility:{flat:2600}}]
+    ];
+    for(const [name,component_type,defense_value,stats] of exteriors){
+        item_templates[name]=new ArmorComponent({id:name,name,component_type,component_tier:5,
+            defense_value,stats,value:24e6,image:"image/item/beast_armor.png",quality:100,
+            full_armor_name:name,set_name:"回声",description:"古代归档器具拆解的回声外甲，可组成回声套装。"});
+    }
+    item_templates["零号档案残页"]=new OtherItem({id:"零号档案残页",name:"零号档案残页",
+        value:1,image:"image/item/ancient_shard.png",
+        description:"归档者零号留下的唯一证据。同一条生命同时写着『已入境』与『尚未出现』，务必带回学院。"});
+    item_templates["零号档案残页"].no_sell=true;
+})();
+
 export {
     item_templates, 
     Item, OtherItem, UsableItem, 

@@ -1469,6 +1469,28 @@ function update_star_gate_badge(enemy, enemy_div) {
     badge.title = `【适应·星核耗散】第${phase}阶段；能量耗散${stacks}层，基础防御额外降低${stacks*10}%（最多50%）。每5次行动尝试召唤1只余响护卫（累计最多4只，场上敌人至多3只）。已经召唤${state.summons||0}只。`;
 }
 
+// 98·权限重归档：直接利用怪物卡片显示阶段和记录核状态，不修改 HTML 结构。
+function update_archive_badge(enemy,enemy_div) {
+    if(!enemy_div) return;
+    let badge=enemy_div.querySelector(".ow-archive-badge");
+    if(!enemy?.is_alive || !enemy?.spec?.includes(98)) {
+        if(badge) badge.remove();
+        return;
+    }
+    const ratio=enemy.stats.health/Math.max(1,enemy.stats.max_health);
+    const phase=ratio>0.70?1:ratio>0.35?2:3;
+    const core=!!current_enemies?.some(e=>e?.is_alive && e.name==="归档记录核" && e.stats?.health>0);
+    const mode=enemy.archive_state?.mode||"待分析";
+    if(!badge){
+        badge=document.createElement("div");badge.className="ow-archive-badge";
+        badge.style.cssText="margin:3px 2px;padding:3px 5px;border:1px solid #aa9c65;border-radius:4px;background:#263331;color:#e8dfb2;font-size:12px;line-height:1.45;text-align:center;";
+        enemy_div.appendChild(badge);
+    }
+    const labels=["","📖 记录","🧩 纠错","⚔ 权限崩解"];
+    badge.textContent=`${labels[phase]} · ${phase===3?"无核强攻":core?"🔒 记录核有效":"🔓 保护中断"}${phase===2?` · ${mode}`:""}`;
+    badge.title="【权限重归档】Ⅰ 高于70%：记录核存活时承伤-20%；Ⅱ 35%-70%：根据高攻速、暴击或回血流派纠错，击碎核心可解除；Ⅲ 35%以下：防御下降，攻击提高48%，可能施加重伤。每4次自身行动尝试重建记录核，最多3枚，场上人数至多3个。";
+}
+
 /**
  * sets visibility of divs for enemies (based on how many there are in current combat),
  * and enemies' AP / EP
@@ -1519,6 +1541,7 @@ function update_displayed_enemies() {
             enemies_div.children[i].children[0].children[1].children[3].innerHTML = `命中:${(HIT!=100)?(HIT+'%'):'MAX'}`; //100% if shield!
             enemies_div.children[i].children[0].children[1].children[4].innerHTML = `闪避:${(EVA!=100)?(EVA+'%'):'MAX'}`;
             update_star_gate_badge(current_enemies[i], enemies_div.children[i].children[0]);
+            update_archive_badge(current_enemies[i], enemies_div.children[i].children[0]);
         } else {
             enemies_div.children[i].children[0].style.display = "none"; //just hide it
         }     
@@ -1535,6 +1558,7 @@ function update_displayed_health_of_enemies() {
         } else {
             enemies_div.children[i].children[0].style.filter = "brightness(30%)";
             update_star_gate_badge(null, enemies_div.children[i].children[0]);
+            update_archive_badge(null, enemies_div.children[i].children[0]);
             update_displayed_enemies();
             enemies_div.children[i].children[0].children[2].children[0].children[0].style.width = 
             "0%";
@@ -1548,6 +1572,7 @@ function update_displayed_health_of_enemies() {
 
             enemies_div.children[i].children[0].children[2].children[1].innerText = `${format_number(current_enemies[i].stats.health)}/${format_number(current_enemies[i].stats.max_health)} hp`;
             update_star_gate_badge(current_enemies[i], enemies_div.children[i].children[0]);
+            update_archive_badge(current_enemies[i], enemies_div.children[i].children[0]);
     }
 }
 
@@ -4130,6 +4155,8 @@ spec_stat[94] = [94, "血纹秘仪", "#c85c70", "血纹术师·维萨尔的三�
 spec_stat[95] = [95, "适应·星核耗散", "#e8b66a", "古代守门者的三阶段适应。<br>Ⅰ（70%以上）坚阵：防御×1.05。<br>Ⅱ（35%～70%）镜步：敏捷×1.12，防御×0.93。<br>Ⅲ（35%以下）破釜：攻击×1.25，防御×0.68。<br>每5次自身行动耗散1层星核能量，防御再降低10%（最高5层）；尝试召唤1只余响护卫，整场最多4只、同时存活敌人最多3个。<br>战斗栏内可查看阶段与耗能层数。"];
 spec_stat[96] = [96, "镜返", "#90c6df", "折返强光，令对手暴击的最终伤害减少18%。只克制暴击，不反弹致命伤害。"];
 spec_stat[97] = [97, "节拍反制", "#aed9a0", "针对连击节奏的护阵：对攻速超过1.4的角色，受到的攻击伤害小幅减少6%～14%；低攻速不受影响。"];
+spec_stat[98] = [98, "权限重归档", "#e6ce89", "零号归档者的独有三阶段特技。<br>Ⅰ·记录（70%以上）：记录核心有效时承伤-20%。<br>Ⅱ·纠错（35%～70%）：按角色攻速、暴击率、恢复率选择主要纠错模式；核心被击碎后停止对应减伤。<br>Ⅲ·权限崩解（35%以下）：放弃核心，防御×0.68、攻击×1.48，并有22%几率附加重伤。<br>每4次自身行动尝试重建一枚记录核心，最多3枚（初始自带一枚）；同时存活敌人至多3只。可在战斗卡片查看阶段和核心状态。"];
+
 
 //超过25倍倍率的攻击暂时视为必中！
 function format_perc(perc){

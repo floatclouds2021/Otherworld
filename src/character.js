@@ -30,6 +30,12 @@ const ARMOR_SETS = {
         2:{stats:{agility:{multiplier:1.05},crit_rate:{flat:0.01}},description:"敏捷 +5%，暴击率 +1个百分点"},
         4:{stats:{agility:{multiplier:1.10},crit_rate:{flat:0.02},attack_power:{multiplier:1.04}},description:"敏捷 +10%，暴击率 +2个百分点，攻击 +4%（含两件套）"}
     }},
+    "回声": {name:"回声套装", thresholds:{
+        2:{stats:{defense:{multiplier:1.08},max_health:{multiplier:1.04}},
+           description:"防御 +8%，生命上限 +4%"},
+        4:{stats:{defense:{multiplier:1.12},max_health:{multiplier:1.08},agility:{multiplier:1.04}},
+           description:"防御 +12%，生命上限 +8%，敏捷 +4%（含两件套）"}
+    }},
     "黑铁": {name:"黑铁套装", thresholds:{
         2:{stats:{defense:{multiplier:1.15},max_health:{multiplier:1.05}},description:"防御 +15%，生命上限 +5%"},
         4:{stats:{defense:{multiplier:1.25},max_health:{multiplier:1.15}},description:"防御 +25%，生命上限 +15%（含两件套）"}

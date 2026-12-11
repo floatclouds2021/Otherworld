@@ -10443,4 +10443,42 @@ C3 862'6757'1272          /1395'8386'2445         exp
     });
 })();
 
+// v0.15.0 无光回声：六张常驻图按地图深入增加怪物种类和奖励。
+;(function(){
+    const realm="<span class=realm_basic><b>纳气境九层</b></span>";
+    const add=(name,rank,xp_value,stats,loot,spec=[],desc="")=>{
+        enemy_templates[name]=new Enemy({name,description:desc,rank,xp_value,
+            image:"image/enemy/E9997(2).png",realm,size:"medium",tags:["unanimate"],
+            stats,spec,loot_list:loot});
+    };
+    add("回声巡卫",7050,180000,{health:4500000,attack:530000,agility:160000,attack_speed:1.05,defense:33500},
+        [{item_name:"残轨铁屑",chance:0.9},{item_name:"回声额衬",chance:0.025}],[97],
+        "残轨哨区的巡视机偶，节拍反制会削弱极高速连击，掉落残轨铁屑。");
+    add("逆光校准偶",7190,210000,{health:5550000,attack:585000,agility:175000,attack_speed:0.92,defense:46000},
+        [{item_name:"逆光导线",chance:0.85},{item_name:"回声护心衬",chance:0.025}],[91],
+        "旧式信标校准机，拥有小幅减伤的硬甲。");
+    add("失名抄录体",7340,240000,{health:5100000,attack:620000,agility:184000,attack_speed:1.04,defense:36000},
+        [{item_name:"失名纸片",chance:0.90},{item_name:"回声头盔",chance:0.025}],[96],
+        "负责抄录访客信息的无名机偶，镜返会减轻暴击的收益。");
+    add("封存执笔机",7490,285000,{health:6300000,attack:690000,agility:177000,attack_speed:0.95,defense:52500},
+        [{item_name:"封存墨晶",chance:0.86},{item_name:"回声胸甲",chance:0.027}],[75],
+        "封存墨笔渗入伤口，战斗附带可被灵宠净化的重伤。");
+    add("镜检守卫",7650,310000,{health:6900000,attack:740000,agility:199000,attack_speed:1.00,defense:49500},
+        [{item_name:"核验铜牌",chance:0.95},{item_name:"回声腿甲",chance:0.030}],[97],
+        "核验庭前厅的镜检守卫，速度快且拥有节拍反制。");
+    add("归档执钥官",7820,370000,{health:7700000,attack:800000,agility:207000,attack_speed:0.97,defense:56500},
+        [{item_name:"归档铭片",chance:1.0},{item_name:"回声战靴",chance:0.032}],[70],
+        "执行阵列的执钥官，短时禁疗时需要快速处理而不能单靠续航。");
+    add("归档记录核",7971,0,{health:1950000,attack:180000,agility:99000,attack_speed:0.60,defense:9000},
+        [],[],"归档者周期修复的记录核心。打碎后解除相应阶段的护体或纠错防御。");
+    enemy_templates["归档记录核"].add_to_bestiary=false;
+    enemy_templates["权限归档者·零号"]=new Enemy({
+        name:"权限归档者·零号",rank:7970,xp_value:2700000,
+        description:"记录异常生命状态的古代归档装置。【权限重归档】三阶段：记录期间记录核提供20%减伤，纠错期间根据玩家流派选择防御模式，35%以下失去记录护盾转为高输出并可能施加重伤。每4次自身行动尝试重新召唤记录核，整场最多3核。",
+        image:"image/boss/B9997.png",realm,size:"large",tags:["unanimate"],spec:[98],
+        stats:{health:20000000,attack:1130000,agility:203000,attack_speed:1.04,defense:52000},
+        loot_list:[{item_name:"归档铭片",chance:2},{item_name:"核验铜牌",chance:2}]
+    });
+})();
+
 export {Enemy, enemy_templates, enemy_killcount};

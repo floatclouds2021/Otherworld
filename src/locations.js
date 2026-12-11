@@ -7463,6 +7463,59 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
 })();
 
 
+// v0.15.0 无光回声：六张多怪重复战斗图，每图有独立掉落和制作部件。
+;(function(){
+    const makeHub=(name,description,parent,talk)=>{
+        const loc=new Location({name,description,is_unlocked:false,bgm:3,
+            dialogues:[talk,"旅途手记"],connected_locations:[
+                {location:locations[parent],custom_text:`返回【${parent}】`},
+                {location:locations["空间锚点"],custom_text:"打开空间锚点地图"}
+            ]});
+        locations[name]=loc;
+        locations[parent].connected_locations.push({location:loc,custom_text:`前往【${name}】`});
+    };
+    const makeArea=(name,hub,description,count,groups,rank,first,replay,flag)=>{
+        const zone=new Combat_zone({name,description,rank,is_unlocked:false,bgm:3,
+            enemy_count:count,enemy_groups_list:groups,enemy_group_size:[1,3],
+            parent_location:locations[hub],first_reward:{xp:first},repeatable_reward:{xp:replay,flags:[flag]}});
+        locations[name]=zone;
+        locations[hub].connected_locations.push({location:zone,custom_text:`清理【${name.split(" - ")[1]}】（1～3敌）`});
+    };
+    makeHub("沉星接驳道","星阙背后封闭已久的接驳道，古代档案曾沿此轨道转移。","失落回廊","沉星接驳道调查");
+    makeArea("沉星接驳道 - 残轨哨区","沉星接驳道",
+        "回声巡卫以节拍反制高攻速玩家。掉落【残轨铁屑】，可熔炼头部回声内甲坯材。",4,
+        [["回声巡卫"],["回声巡卫","回声巡卫"]],7050,860000,175000,"echo_front_cleared");
+    makeArea("沉星接驳道 - 旧式转运站","沉星接驳道",
+        "信标铜轨的破损机偶会与巡卫联合防线。掉落【逆光导线】，可制作胸部回声内甲。",5,
+        [["逆光校准偶"],["逆光校准偶","回声巡卫"],["逆光校准偶","回声巡卫","回声巡卫"]],7190,1100000,215000,"echo_station_cleared");
+    makeHub("封存档案廊","失名访客的档卡被成排封入岩壁，灰色墨纹仍然移动。","沉星接驳道","封存档案廊调查");
+    makeArea("封存档案廊 - 失名书架","封存档案廊",
+        "失名抄录体使用镜返反制暴击，可取得【失名纸片】并锻造回声头盔。",5,
+        [["失名抄录体"],["失名抄录体","回声巡卫"],["失名抄录体","逆光校准偶","回声巡卫"]],7340,1290000,265000,"echo_shelf_cleared");
+    makeArea("封存档案廊 - 校验中枢","封存档案廊",
+        "封存机偶携带硬甲与重伤，混编队伍需优先处理恢复压制。掉落【封存墨晶】，用于制作回声胸甲。",6,
+        [["封存执笔机"],["封存执笔机","失名抄录体"],["封存执笔机","逆光校准偶","失名抄录体"]],7490,1500000,310000,"echo_central_cleared");
+    makeHub("内侧核验庭","位于无光档案区的最深处，负责将异常访问记录重新归档。","封存档案廊","内侧核验庭调查");
+    makeArea("内侧核验庭 - 镜检前厅","内侧核验庭",
+        "镜检守卫带重伤，核验铜牌可熔炼腿部回声外甲坯。",6,
+        [["镜检守卫"],["镜检守卫","失名抄录体"],["镜检守卫","封存执笔机","失名抄录体"]],7650,1740000,350000,"echo_mirror_cleared");
+    makeArea("内侧核验庭 - 执行阵列","内侧核验庭",
+        "归档执钥官带临时禁疗，第三张重复战斗区会出现三人混编。掉落归档铭片，可锻造回声战靴。",7,
+        [["归档执钥官"],["归档执钥官","镜检守卫"],["归档执钥官","镜检守卫","封存执笔机"]],7820,1900000,420000,"echo_array_cleared");
+    const boss=new Challenge_zone({name:"无光回声 - 权限归档者",is_unlocked:false,
+        description:"归档者零号会生成可攻击记录核心；第一阶段护体，第二阶段依据玩家输出风格进行纠错，第三阶段弃守猛攻并施加重伤。",
+        enemy_count:1,enemy_groups_list:[["权限归档者·零号","归档记录核"]],
+        parent_location:locations["内侧核验庭"],first_reward:{xp:2700000},
+        repeatable_reward:{flags:["echo_boss_defeated"],
+            textlines:[{dialogue:"内侧核验庭调查",lines:["访客残页"]}]}});
+    boss.rank=7970;locations[boss.name]=boss;
+    locations["内侧核验庭"].connected_locations.push({location:boss,custom_text:"挑战【权限归档者·零号】"});
+    for(const [where,talk] of [["战斗学院","无光回声·学院"],
+        ["丹盟","无光回声·丹盟"],["主城","无光回声·精灵商会"]]){
+        if(!locations[where].dialogues.includes(talk))locations[where].dialogues.push(talk);
+    }
+})();
+
 // v0.14.4 地图整理：弃用原型遗留章节及其战斗子图。
 // 不能仅在空间锚点隐藏，否则旧存档仍能通过连接入口或传送保留这些地点。
 const RETIRED_LOCATION_ROOTS = new Set([
