@@ -19,6 +19,8 @@ const ANCHOR_NODES = [
     ["血纹转运仓库",1360,220,"north"],["血纹实验所",1500,265,"danger"],
     ["归途旧驿道",1140,600,"story"],
     ["古代观星台",1300,690,"story"],["失落回廊",1500,745,"mystery"],
+    ["沉星接驳道",1195,845,"mystery"],["封存档案廊",1375,910,"mystery"],
+    ["内侧核验庭",1535,870,"danger"],
 ];
 const LINKS = [
     ["未知平原","乡村小镇"],["乡村小镇","主城"],["乡村小镇","城外墓园"],
@@ -35,6 +37,8 @@ const LINKS = [
     ["魔犀栖息地","北境中转站"],["主城","归途旧驿道"],
     ["城外墓园","归途旧驿道"],
     ["归途旧驿道","古代观星台"],["古代观星台","失落回廊"],
+    ["失落回廊","沉星接驳道"],["沉星接驳道","封存档案廊"],
+    ["封存档案廊","内侧核验庭"],
 ];
 const COLORS = {
     system:"#ac91e5",field:"#9fd879",town:"#d7d091",city:"#f3d789",
@@ -105,7 +109,7 @@ function openAnchorMap({locations, travel}) {
     const closer=document.createElement("button");closer.type="button";closer.className="ow-anchor-close";closer.textContent="✕ 关闭";closer.addEventListener("click",closeAnchorMap);
     head.append(headText,closer);
     const body=document.createElement("div");body.className="ow-anchor-body";
-    const svg=element("svg",{viewBox:"0 0 1640 820",class:"ow-anchor-chart",role:"img","aria-label":"异界传送地点分布图"});
+    const svg=element("svg",{viewBox:"0 0 1640 1000",class:"ow-anchor-chart",role:"img","aria-label":"异界传送地点分布图"});
     svg.append(element("text",{x:345,y:88,class:"ow-anchor-region"},"人族诸城"));
     svg.append(element("text",{x:1200,y:88,class:"ow-anchor-region"},"北境迷雾"));
     const nodeIndex=new Map(ANCHOR_NODES.map(([name,x,y,type])=>[name,{name,x,y,type}]));
@@ -114,12 +118,8 @@ function openAnchorMap({locations, travel}) {
         const loc=locations[name];
         return !!(loc?.is_unlocked && !loc.is_finished && Array.isArray(loc.connected_locations));
     };
-    // 不能只显示手工排布的节点：任何在旧存档中已探索的普通区域也应可传送。
-    // 尚未解锁的补充地点不遍历、不列名，更不会提前泄露未来区域名称。
-    const extraNames=Object.keys(locations).filter(name=>name!=="空间锚点" &&
-        !nodeIndex.has(name) && isReady(name));
-    const extraRows=Math.ceil(extraNames.length/8);
-    if(extraRows) svg.setAttribute("viewBox",`0 0 1640 ${920+extraRows*74}`);
+    // 空间锚点只提供 ANCHOR_NODES 中的大地图传送。
+    // 不自动补录其他探索地点；不删除地点本身，也不影响常规旅行入口。
     for(const [a,b] of LINKS){
         const p=nodeIndex.get(a),q=nodeIndex.get(b);
         if(!p||!q) continue;
@@ -148,16 +148,9 @@ function openAnchorMap({locations, travel}) {
         svg.append(group);
     }
     for(const [name,x,y,type] of ANCHOR_NODES) addAnchorNode(name,x,y,type,isReady(name));
-    if(extraNames.length){
-        svg.append(element("line",{x1:85,y1:845,x2:1540,y2:845,class:"ow-anchor-line"}));
-        svg.append(element("text",{x:110,y:886,class:"ow-anchor-region"},"其他已探索地点"));
-        extraNames.forEach((name,i)=>{
-            addAnchorNode(name,140+(i%8)*196,952+Math.floor(i/8)*74,"town",true);
-        });
-    }
     body.append(svg);
     const foot=document.createElement("footer");foot.className="ow-anchor-foot";
-    const n=document.createElement("div");n.innerHTML=`已激活 <strong>${activeCount}</strong> 处锚点 · 其余已探索地点已自动收录 · 灰色地点待剧情解锁`;
+    const n=document.createElement("div");n.innerHTML=`已激活 <strong>${activeCount}</strong> 处地图锚点 · 点击已解锁节点传送 · 灰色地点待剧情解锁`;
     const key=document.createElement("div");key.className="ow-anchor-key";
     for(const [color,label] of [[COLORS.city,"主城"],[COLORS.academy,"学院"],[COLORS.north,"北境"],[COLORS.danger,"危险地带"]]){
         const el=document.createElement("span");el.style.setProperty("--key",color);el.textContent=label;key.append(el);
