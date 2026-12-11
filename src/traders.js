@@ -75,11 +75,11 @@ class Trader extends InventoryHaver {
      * checks if enough time passed since last refresh
      * @returns {Boolean}
      */
-    have_closed(){
-        if(this.act <= 2 && (locations["幻境核心·出口"].is_unlocked )) return true;
-        if(this.act <= 1 && (locations["赫尔沼泽入口"].is_unlocked )) return true;
-        return false;
-    }
+	have_closed(){
+		if(this.act <= 2 && locations["幻境核心·出口"]?.is_unlocked) return true;
+		if(this.act <= 1 && locations["赫尔沼泽入口"]?.is_unlocked) return true;
+		return false;
+	}
     can_refresh() {
         return (this.last_refresh < 0 || current_game_time.day_count - (this.last_refresh) >= this.refresh_time);
     }
