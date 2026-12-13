@@ -2456,7 +2456,7 @@ const recipes = {
     });
 })();
 
-// v0.15.0 各战斗图专属素材熔炼后进入内/外甲部件制作，避免普通合成直接出整件护甲。
+// v0.15.1 回声四内甲、四外甲均通过材料熔炼坯制作，成品仍在装备合成中组装。
 ;(function(){
     const plans=[
         ["残轨铁屑",8,"头部内甲","回声额衬",false],
@@ -2464,15 +2464,23 @@ const recipes = {
         ["失名纸片",6,"头部外甲","回声头盔",true],
         ["封存墨晶",6,"胸部外甲","回声胸甲",true],
         ["核验铜牌",5,"腿部外甲","回声腿甲",true],
-        ["归档铭片",5,"脚部外甲","回声战靴",true]
+        ["归档铭片",5,"脚部外甲","回声战靴",true],
+        // 后两张图的坯料可以同时制作对应的内甲、外甲，避免再增加刷图材料。
+        ["核验铜牌",5,"腿部内甲","回声腿衬",false],
+        ["归档铭片",5,"脚部内甲","回声护足",false]
     ];
+    const registeredMaterials=new Set();
     for(const [material,count,slot,result_id,forging] of plans){
         const refined=`${material}·回声坯`;
-        smelting_recipes.items[`精炼回声·${material}`]=new ItemRecipe({
-            name:`精炼回声·${material}`,recipe_type:"material",recipe_skill:"Smelting",
-            materials:[{material_id:material,count}],result:{result_id:refined,count:1},
-            success_chance:[0.8,1],recipe_level:[1,14]
-        });
+        // 一种原材料只需要一条熔炼配方，避免因为内/外甲共用原料重复注册。
+        if(!registeredMaterials.has(material)){
+            registeredMaterials.add(material);
+            smelting_recipes.items[`精炼回声·${material}`]=new ItemRecipe({
+                name:`精炼回声·${material}`,recipe_type:"material",recipe_skill:"Smelting",
+                materials:[{material_id:material,count}],result:{result_id:refined,count:1},
+                success_chance:[0.8,1],recipe_level:[1,14]
+            });
+        }
         (forging?forging_recipes:crafting_recipes).components[slot].materials.push({
             material_id:refined,count:1,result_id
         });

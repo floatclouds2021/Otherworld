@@ -8858,7 +8858,7 @@ item_templates["无落款密函"].no_sell = true;
     item_templates["观星共鸣印"].no_sell = true;
 })();
 
-// v0.15.0 六张常驻图各有独立物资→熔炼坯→回声护甲部件。
+// v0.15.1 六张常驻图的材料→熔炼坯→回声护甲八部件（四内四外）。
 ;(function(){
     const materials=[
         ["残轨铁屑","从沉星接驳道断轨哨区回收的金属细屑。"],
@@ -8877,7 +8877,9 @@ item_templates["无落款密函"].no_sell = true;
     }
     const interiors=[
         ["回声额衬","helmet interior",1490,{agility:{flat:9000}},"由残轨铁屑锻成的细密内衬。"],
-        ["回声护心衬","chestplate interior",2080,{max_health:{flat:1200000}},"由逆光导线编织的护心内甲。"]
+        ["回声护心衬","chestplate interior",2080,{max_health:{flat:1200000}},"由逆光导线编织的护心内甲。"],
+        ["回声腿衬","leg armor interior",1780,{agility:{flat:11000}},"由核验铜牌中的柔性纹路织成的腿部内衬，增强机动能力。"],
+        ["回声护足","shoes interior",1420,{max_health:{flat:800000}},"由归档铭片拆出的回声丝束制成的足部内甲，强化生命力。"]
     ];
     for(const [name,component_type,base_defense,stats,description] of interiors){
         item_templates[name]=new Armor({id:name,name,component_type,component_tier:5,

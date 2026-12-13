@@ -10464,10 +10464,12 @@ C3 862'6757'1272          /1395'8386'2445         exp
         [{item_name:"封存墨晶",chance:0.86},{item_name:"回声胸甲",chance:0.027}],[75],
         "封存墨笔渗入伤口，战斗附带可被灵宠净化的重伤。");
     add("镜检守卫",7650,310000,{health:6900000,attack:740000,agility:199000,attack_speed:1.00,defense:49500},
-        [{item_name:"核验铜牌",chance:0.95},{item_name:"回声腿甲",chance:0.030}],[97],
+        [{item_name:"核验铜牌",chance:0.95},{item_name:"回声腿甲",chance:0.030},
+         {item_name:"回声腿衬",chance:0.020}],[97],
         "核验庭前厅的镜检守卫，速度快且拥有节拍反制。");
     add("归档执钥官",7820,370000,{health:7700000,attack:800000,agility:207000,attack_speed:0.97,defense:56500},
-        [{item_name:"归档铭片",chance:1.0},{item_name:"回声战靴",chance:0.032}],[70],
+        [{item_name:"归档铭片",chance:1.0},{item_name:"回声战靴",chance:0.032},
+         {item_name:"回声护足",chance:0.020}],[70],
         "执行阵列的执钥官，短时禁疗时需要快速处理而不能单靠续航。");
     add("归档记录核",7971,0,{health:1950000,attack:180000,agility:99000,attack_speed:0.60,defense:9000},
         [],[],"归档者周期修复的记录核心。打碎后解除相应阶段的护体或纠错防御。");
