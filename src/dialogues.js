@@ -5245,6 +5245,7 @@ class Textline {
                       "<br><span style='color:#888'>（学会了新姿态【群攻】：同时攻击 3 个目标，攻击力与攻速小幅提升）</span>",
                 unlocks: {
                     stances: ["群攻"],
+                    spec: "train_group_stance",
                 },
                 locks_lines: ["教学"],
             }),

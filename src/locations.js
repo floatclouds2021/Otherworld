@@ -1216,6 +1216,13 @@ function get_location_type_penalty(type, stage, stat) {
 		unlock_text: "兽潮还没退——再来十波！",
 	});
 
+	// 防止读档后丢失动态路径：两场火车防御战是挑战区，不是“车厢”战斗图。
+	// 真正的出入口由 is_unlocked/is_finished 与 main.js 的 repair_train_defense_routes() 控制。
+	locations["地精火车 - 车厢"].connected_locations.push(
+		{location: locations["火车防御战 - 一"], custom_text: "下车迎战（第一场）"},
+		{location: locations["火车防御战 - 二"], custom_text: "继续迎战（第二场）"}
+	);
+
 	// ==========================================================
 	// v0.11 批次②：魔犀栖息地（兽群 + 犀牛王）
 	// ==========================================================

@@ -76,8 +76,8 @@ class Trader extends InventoryHaver {
      * @returns {Boolean}
      */
     have_closed(){
-        // if(this.act <= 2 && (locations["幻境核心·出口"].is_unlocked )) return true;
-        // if(this.act <= 1 && (locations["赫尔沼泽入口"].is_unlocked )) return true;
+        if(this.act <= 2 && (locations["幻境核心·出口"]?.is_unlocked )) return true;
+        if(this.act <= 1 && (locations["赫尔沼泽入口"]?.is_unlocked )) return true;
         return false;
     }
     can_refresh() {

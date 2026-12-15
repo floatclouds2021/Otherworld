@@ -942,6 +942,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     // ★ v0.12.1 老存档修复：进任何地点时顺手检查一次大会选项
     if(location_name === "炼丹大会会场") repair_meet_dialogue();
     if(location_name === "主城" || location_name === "地精火车站") repair_train_unlock();
+    if(location_name === "地精火车 - 车厢" || location_name === "地精火车站") repair_train_defense_routes();
     if(location_name === "魔犀栖息地") repair_habitat_unlock();
     if(["魔犀栖息地","黑水溪谷"].includes(location_name)) ensure_blackwater_entrance();
     if(["战斗学院", "丹盟", "主城", "归途旧驿道"].includes(location_name)) repair_return_shadow_unlocks();
@@ -1609,6 +1610,7 @@ function end_dialogue() {
     reload_normal_location();
 }
 function reload_normal_location() {
+    if(["地精火车 - 车厢","地精火车站"].includes(current_location?.name)) repair_train_defense_routes();
     if(["魔犀栖息地","黑水溪谷"].includes(current_location?.name)) ensure_blackwater_entrance();
     update_displayed_normal_location(current_location);
 }
@@ -2321,6 +2323,16 @@ function textline_special(t_key){
 			// ★ v0.10 可重复委托：repeat_turnin:奖励贡献点:材料=数量;材料=数量
 			displayed_text += repeat_turnin(t_key.substring("repeat_turnin:".length));
 		}
+		else if(t_key === "train_group_stance"){
+            // 教学时若还在基础姿态，直接换为洛恩刚教的群攻；其他自选姿态不强行覆盖。
+            if(stances["群攻"]?.is_unlocked && current_stance === "normal") {
+                change_stance("群攻");
+                displayed_text += "<br><span style='color:lightgreen'>已自动装备【群攻】姿态，可在姿态栏手动切换。</span>";
+            } else {
+                displayed_text += "<br>已解锁【群攻】，可在姿态栏手动切换。";
+            }
+            repair_train_defense_routes();
+        }
 		else if(t_key === "train_board"){ train_board_enter(); }
 		else if(t_key === "train_alarm"){ train_alarm_start(); }
 		else if(t_key === "train_arrive"){ train_arrive_finish(); }
@@ -3316,6 +3328,7 @@ function train_to_habitat(){
     }
     // 保留北境矿洞入口，避免旧剧情覆盖整个出口数组
     ensure_blackwater_entrance();
+    repair_train_defense_routes();
 }
 
 /** 修复老存档：契约成立后，确保黑水溪谷在栖息地出口列表中。 */
@@ -3521,6 +3534,70 @@ function pet_contract(){
 
 // ===== v0.11 批次①：火车三个剧情动作 =====
 
+/**
+ * 北境火车剧情读档/失败恢复：按“警报 → 第一战 → 洛恩教学 → 第二战 → 车长/地图”重建车厢出入口。
+ * connected_locations 是运行时数组，原存档不会保存动态追加的战斗入口。
+ * 不重置敌人波次、生命、装备、奖励、战斗平衡，也不跳过未完成的剧情。
+ */
+function repair_train_defense_routes(){
+    const car = locations["地精火车 - 车厢"];
+    const st = locations["地精火车站"];
+    const first = locations["火车防御战 - 一"];
+    const second = locations["火车防御战 - 二"];
+    const hab = locations["魔犀栖息地"];
+    const lines = dialogues["地精火车车厢"]?.textlines;
+    if(!car || !first || !second || !lines) return;
+
+    // 未上车的新档一律不提前解锁，避免从普通车站绕过剧情。
+    const boarded = !!(car.is_unlocked || dialogues["地精火车站"]?.textlines?.["上车"]?.is_finished);
+    if(!boarded) return;
+    car.is_unlocked = true;
+
+    const mapRead = !!(global_flags.train_map_read || lines["对地图"]?.is_finished);
+    const secondDone = !!(global_flags.train_def2_done || second.is_finished ||
+        lines["感谢"]?.is_unlocked || lines["感谢"]?.is_finished || mapRead);
+    const firstDone = !!(global_flags.train_def1_done || first.is_finished ||
+        lines["教学"]?.is_unlocked || lines["教学"]?.is_finished || secondDone);
+    const alarm = !!(lines["警报"]?.is_finished || firstDone);
+    const taught = !!(lines["教学"]?.is_finished || (firstDone && stances["群攻"]?.is_unlocked));
+
+    // 同时兼容旧存档：通关标记、一次性地图和剧情解锁可能有一项缺失。
+    if(firstDone){
+        global_flags.train_def1_done = true;
+        first.is_finished = true;
+        if(lines["教学"]) lines["教学"].is_unlocked = true;
+    }
+    if(secondDone){
+        global_flags.train_def2_done = true;
+        second.is_finished = true;
+        if(lines["感谢"]) lines["感谢"].is_unlocked = true;
+    }
+
+    first.is_unlocked = alarm && !firstDone;
+    // 第二场只能在洛恩教学已完成后进入；打输了继续显示，不重复给首通奖励。
+    second.is_unlocked = alarm && firstDone && taught && !secondDone;
+
+    const special = new Set(["地精火车站", "火车防御战 - 一", "火车防御战 - 二", "魔犀栖息地"]);
+    car.connected_locations = (car.connected_locations || []).filter(e => e?.location && !special.has(e.location.name));
+    if(first.is_unlocked) car.connected_locations.push({location:first, custom_text:"下车迎战（第一场）"});
+    if(second.is_unlocked) car.connected_locations.push({location:second, custom_text:"继续迎战（第二场）"});
+
+    // 车长道谢、对完地图之后才允许离开停靠点去站台或栖息地。
+    if(mapRead && secondDone){
+        if(st) car.connected_locations.push({location:st, custom_text:"下车（回站台）"});
+        if(hab){
+            hab.is_unlocked = true;
+            car.connected_locations.push({location:hab, custom_text:"去魔犀栖息地"});
+            if(!Array.isArray(hab.connected_locations)) hab.connected_locations = [];
+            if(!hab.connected_locations.some(e => e?.location === car)) {
+                hab.connected_locations.push({location:car, custom_text:"回车厢"});
+            }
+            // 后续的溪谷、矿洞等动态出口由原修复逻辑维护，此处不覆盖。
+            ensure_blackwater_entrance();
+        }
+    }
+}
+
 /** 上车：直接进车厢；火车开动后站台的“下车”收起来 */
 function train_board_enter(){
     const car = locations["地精火车 - 车厢"];
@@ -3552,6 +3629,7 @@ function train_arrive_finish(){
     // 下车往哪走由【对地图】决定（train_to_habitat 会挂上栖息地和站台）
     if(locations["火车防御战 - 一"]) locations["火车防御战 - 一"].is_unlocked = false;
     if(locations["火车防御战 - 二"]) locations["火车防御战 - 二"].is_unlocked = false;
+    repair_train_defense_routes();
 }
 
 /** 把「加点：XXX」选项名刷新成带当前等级/加成的样子（打开面板、每次加点后都会跑） */
@@ -3921,7 +3999,7 @@ function quest_hint_main_text(){
         return hint("【第一波结束后】回【地精火车 - 车厢】找洛恩听【群攻】战斗教学，再准备后续兽潮。");
     }
     if(!global_flags.train_def2_done){
-        return hint("洛恩教了你群攻。继续迎战【火车防御战 - 二】，挡住第二波兽潮。");
+        return hint("洛恩已教你【群攻】。检查姿态栏是否已切换；第二场失败也能从【地精火车 - 车厢】点击【继续迎战（第二场）】重试。");
     }
     if(!doneIn("地精火车车厢", "感谢")){
         return hint("兽潮退去了，回【地精火车 - 车厢】听车长道谢，领取乘车券。");
@@ -8173,6 +8251,7 @@ function load(save_data) {
     // 老档补：栖息地已开但兽群图还锁着（要在切换地点之前修，列表才会重绘）
     repair_habitat_unlock();
     ensure_blackwater_entrance();
+    repair_train_defense_routes();
     repair_observatory_unlocks();
     repair_echo_unlocks();
     change_location(save_data["current location"]);
@@ -11207,7 +11286,7 @@ export { current_enemies, can_work,
         skill_evo_status, skill_evo_buy, skill_evo_add, skill_evo_reset,
         skill_evo_recalc, skill_evo_next_cost, SKILL_EVO_NODES,
         repair_skill_evo_unlock, refresh_skill_evo_labels, enemy_killcount,
-        repair_train_unlock, repair_return_shadow_unlocks, pet_awakening,
+        repair_train_unlock, repair_train_defense_routes, repair_return_shadow_unlocks, pet_awakening,
         // ★ v0.11 批次① 火车剧情（供调试/测试调用）
         train_board_enter, train_alarm_start, train_arrive_finish,
         train_to_habitat, habitat_purify, pet_contract, apply_pet_bonus,
