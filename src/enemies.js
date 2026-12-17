@@ -10511,7 +10511,7 @@ C3 862'6757'1272          /1395'8386'2445         exp
         "执行机关以镜返削弱暴击，并周期性发动冲锋。");
     enemy_templates["封名执行官·墨衡"]=new Enemy({
         name:"封名执行官·墨衡",rank:8790,xp_value:3400000,
-        image:"image/boss/B9997.png",realm,size:"large",tags:["unanimate"],spec:[99],
+        image:"image/boss/B9996.jpg",realm,size:"large",tags:["unanimate"],spec:[99],
         description:"【99·失名裁定】三阶段：65%以上审查；65%~30%每4行动超载，自损3.5%最大生命并增加易伤；30%以下每3行动自损2.5%，强攻但更易受伤。自损永远不会直接致死。",
         stats:{health:19000000,attack:1210000,agility:237000,attack_speed:1.06,defense:57000},
         loot_list:[{item_name:"执令残片",chance:2},{item_name:"回收印砂",chance:2}]
