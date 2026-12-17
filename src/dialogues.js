@@ -16,8 +16,14 @@ const ma_off_chain = {
         description: "沼泽之心 ×1 + 沼泽蔓藤 ×20 + 毒腺草 ×10 + 荒古莲 ×1",
     },
     "魔力抵消器·贰": {
-        next: null,
-        cost: {},
+        next: "魔力抵消器·叁",
+        cost: {"失名墨页":6,"封卷印芯":4},
+        description:"失名墨页×6＋封卷印芯×4",
+    },
+    "魔力抵消器·叁": {
+        next: "魔力抵消器·肆",
+        cost: {"回收印砂":8,"执令残片":5,"封卷印芯":3},
+        description:"回收印砂×8＋执令残片×5＋封卷印芯×3",
     },
 	/* 后续扩展：
 	"魔力抵消器·贰": {
@@ -4539,6 +4545,9 @@ class Textline {
 
         // ★ 关键：动态判断是否显示
         line.getDynamicVisibility = function() {
+            // 新的两级改造必须先经过封名书库调查；最终升级还需深入清除设施。
+            if(fromName === "魔力抵消器·贰" && !window.global_flags?.lost_book_passage_found) return false;
+            if(fromName === "魔力抵消器·叁" && !window.global_flags?.lost_boss_authorized) return false;
             // 装备栏里
             if(character.equipment.special?.name === fromName) return true;
             // 物品栏里
@@ -6004,6 +6013,114 @@ dialogues["任务阁学姐"].textlines["北境委托-精粹"] = new Textline({na
             name:`【常驻委托】${material}×${count} → ${points}贡献点`,is_unlocked:false,
             text:"",unlocks:{spec:`repeat_turnin:${points}:${material}=${count}`}
         });
+    }
+})();
+
+
+// 失名回执：没有强制赋予主角别名；「空页 Q-07」只是古代档案的临时编号，不等于穿越身份。
+// 失名只表示档案内容被机械划除，不能篡改 NPC 记忆。
+;(function(){
+    const flags=()=>window.global_flags||{};
+    const once=(key,name,text,unlocks,pred)=>{
+        const line=new Textline({name,text,unlocks,locks_lines:[key]});
+        line.getDynamicVisibility=()=>!!pred(flags())&&!line.is_finished;
+        return line;
+    };
+    const old=dialogues["无光回声·学院"]?.textlines?.["当前版本终点"];
+    if(old){
+        old.name="【前情提要】无光回声·失名索引";
+        old.text="<b>—— 前情提要 · 北境《无光回声》 ——</b><br>"+
+            "你与洛恩清理沉星接驳道、封存档案廊和内侧核验庭，击败了归档者零号。它的记录核能模拟你的战斗习惯；击破核心后，三方保存了零号档案残页。<br>"+
+            "残页上的『已入境』『尚未出现』相互冲突，访客姓名已被抹去。系统提示中的登记日期早于你来到这里的时间。<br>"+
+            "残页上还有一道逐渐消退的印纹。学院决定追查这份记录的来源。<span style='color:#e5ce96'>阅读后到学院议事厅开启《失名回执》。</span>";
+        old.unlocks.flags ||= [];
+        old.unlocks.dialogues ||= [];
+        if(!old.unlocks.flags.includes("lost_recap_done"))old.unlocks.flags.push("lost_recap_done");
+        if(!old.unlocks.dialogues.includes("失名回执·学院"))old.unlocks.dialogues.push("失名回执·学院");
+        old.getDynamicVisibility=()=>!!flags().echo_story_complete;
+    }
+    const council=once("档案封存","（查验残页上消失的墨纹）",
+        "韩墨白将残页摊在桌上：『墨纹只在姓名栏消退，这不像自然褪色。』林大师取出一枚封存符：『先把剩下的印纹固定住，我回丹盟查查这种工艺。』<br>"+
+        "艾莉希尔指着页角的钢印：『这倒像是商会旧账簿里的转运印记。我去翻翻那几册货运记录。』<br>（前往丹盟和主城精灵商会调查。）",
+        {flags:["lost_council_started"],dialogues:["失名回执·丹盟","失名回执·精灵商会"]},
+        f=>f.echo_story_complete&&f.lost_recap_done&&!f.lost_council_started);
+    const route=once("再查路线","（三方合议，决定先去失名驿路）",
+        "林大师确认有人利用古代热印机械逐字铲除卷宗姓名；艾莉希尔复原了驿站物流凭证。<br>"+
+        "洛恩认出北境旧轨尽头的一座驿站，主动陪你调查。校长嘱咐：『带上拓本，原件留在学院封存。沿途若有新的印记，尽量完整记录下来。』<br>"+
+        "（解锁【失名驿路】与【荒废驿站】。）",
+        {flags:["lost_route_authorized"],locations:["失名驿路","失名驿路 - 荒废驿站"],dialogues:["失名驿路调查"]},
+        f=>f.lost_council_started&&f.lost_danmeng_done&&f.lost_elf_done&&!f.lost_route_authorized);
+    const report=once("归档结案","（把原令拓本交给校长复核）",
+        "你在学院展示【失名原令拓本】。韩墨白将它与零号残页并排放好：『两处印纹吻合。看来墨衡只是执行者，发出命令的另有其人。』<br>"+
+        "校长将两份证据封入档案盒，安排继续追查指令来源。你眼前忽然浮现一行系统讯息：【空页 Q-07：权限字段部分匹配。上级指令通道仍处于活动状态。】<br>"+
+        "（章节完成。三个区域可继续探索；新材料可制作道具、锻造武器部件，或在炼器楼升级魔力抵消器。）",
+        {flags:["lost_story_complete"]},f=>f.lost_evidence_recovered&&!f.lost_story_complete);
+    const end=new Textline({name:"【当前版本终点】失名回执",text:
+        "<b>—— 当前版本终点 ·《失名回执》 ——</b><br>"+
+        "<b>过程：</b>学院三方会审、驿路封信复原、书库印芯比对、清除设施控制台，以及封名执行官·墨衡之战。<br>"+
+        "<b>结论：</b>古代档案遭到有计划的销毁。墨衡的清除指令来自一个仍在活动的外部权限。<br>"+
+        "<b>悬念：</b>谁仍在向古代设施发送命令？空页 Q-07 的权限字段为何与系统相似？<br>"+
+        "<span style='color:#e8d39d'>当前章节到此，九张战斗图可继续刷材料；混合图一次覆盖本区域所有主要掉落。</span>"});
+    end.getDynamicVisibility=()=>!!flags().lost_story_complete;
+    dialogues["失名回执·学院"]=new Dialogue({name:"失名回执·三方会审",is_unlocked:false,
+        starting_text:"学院·封存记录议事厅",ending_text:"离开会审",
+        textlines:{"档案封存":council,"再查路线":route,"归档结案":report,"当前版本终点":end}});
+    dialogues["失名回执·丹盟"]=new Dialogue({name:"失名回执·林大师",is_unlocked:false,
+        textlines:{"封存术研究":once("封存术研究","（请林大师检验残页上的封存印纹）",
+            "林大师以灵力固定残存的印纹，取出一片薄铜试着拓印：『这不是普通墨迹，而是古代热印机关留下的刻痕。』<br>"+
+            "『姓名栏经过反复磨刻，原文已经很难复原。不过，印记的边缘还留着机关的编号。』",
+            {flags:["lost_danmeng_done"]},f=>f.lost_council_started&&!f.lost_danmeng_done)}});
+    dialogues["失名回执·精灵商会"]=new Dialogue({name:"失名回执·艾莉希尔",is_unlocked:false,
+        textlines:{"物流残章":once("物流残章","（核对被删改的古代驿站收发单）",
+            "艾莉希尔将零号残页的钢印拓在薄纸上。『这是一条失效许久的古代物流线路，末端还有自动归档设施。』<br>"+
+            "她从账簿中抽出一张泛黄的线路图：『你看，几座驿站都沿着旧轨分布。末站的印记与残页一致，把这份图带给校长吧。』",
+            {flags:["lost_elf_done"]},f=>f.lost_council_started&&!f.lost_elf_done)}});
+    const roadA=once("驿站封简","（清理驿站后复原押送登记）",
+        "封简兵已经停机。洛恩找到一张仍能辨认印泥的线路单，指向断封运输道。<br>（开放第二张战斗图；前一区域仍可重复刷材料。）",
+        {flags:["lost_road_note_found"],locations:["失名驿路 - 断封运输道"]},f=>f.lost_road_front_cleared&&!f.lost_road_note_found);
+    const roadB=once("封存货运清单","（检查断封运输道最后一批卷宗）",
+        "你将锁扣铜片拼成一张转运清单：所有收件人姓名都被刮去，收件地却保存着『封名书库』。<br>"+
+        "（开放【封名书库】与第一张书库战斗图，同时开放【驿路混合巡检】，后者一图可刷齐本区两种材料。）",
+        {flags:["lost_road_manifest_found"],locations:["封名书库","封名书库 - 落灰书架","失名驿路 - 驿路混合巡检"],dialogues:["封名书库调查"]},
+        f=>f.lost_road_second_cleared&&f.lost_road_note_found&&!f.lost_road_manifest_found);
+    dialogues["失名驿路调查"]=new Dialogue({name:"失名驿路·调查",is_unlocked:false,
+        textlines:{"驿站封简":roadA,"封存货运清单":roadB}});
+    const bookA=once("书架封印","（清理书架，检查失名的具体方式）",
+        "书页偶的刻刀已经停下。灰纹覆盖了档册的姓名栏，封卷印记却仍然完整，似乎能用来追溯卷宗的流向。<br>（开放封卷印厅。）",
+        {flags:["lost_book_index_read"],locations:["封名书库 - 封卷印厅"]},
+        f=>f.lost_book_front_cleared&&!f.lost_book_index_read);
+    const bookB=once("书库出入簿","（比对封卷印芯上的指令签名）",
+        "印芯的时间戳持续延续到最近几日。墨迹虽然古老，但删档命令仍在不断送入。<br>"+
+        "洛恩在账簿背面找到通往【清除设施】的隐蔽路标。<br>（开放书库混合图与清除设施第一张战斗图。）",
+        {flags:["lost_book_passage_found"],locations:["清除设施","清除设施 - 回收通道","封名书库 - 书库混合守卫"],dialogues:["清除设施调查"]},
+        f=>f.lost_book_second_cleared&&f.lost_book_index_read&&!f.lost_book_passage_found);
+    dialogues["封名书库调查"]=new Dialogue({name:"封名书库·档案索引",is_unlocked:false,
+        textlines:{"书架封印":bookA,"书库出入簿":bookB}});
+    const facilityA=once("机械回执","（清理回收通道，找到中央刻印）",
+        "中央装置不断核对卷宗序号。你关闭一组回收刀片，发现核心禁区仍有新命令输入。<br>（开放核心禁区。）",
+        {flags:["lost_facility_switch_read"],locations:["清除设施 - 核心禁区"]},
+        f=>f.lost_facility_front_cleared&&!f.lost_facility_switch_read);
+    const facilityB=once("核心授权","（解除核心禁区安全阀，唤醒执行官）",
+        "档案室的主机发出警报：『未登记查阅。启动超负荷销档。』<br>"+
+        "你发现墨衡每处理一轮命令，都会烧毁自身的机械线路。这种过载会消耗生命，也让它受到额外伤害。<br>"+
+        "（解锁一次性挑战【封名执行官·墨衡】；同时开放【全域归档混战】刷齐回收印砂与执令残片。）",
+        {flags:["lost_boss_authorized"],locations:["失名回执 - 封名执行官","清除设施 - 全域归档混战"]},
+        f=>f.lost_facility_second_cleared&&f.lost_facility_switch_read&&!f.lost_boss_authorized);
+    const recover=once("原令拓本","（拾起仍未销毁的命令拓本）",
+        "墨衡停止运行，最后屏幕上显示：『命令来源：未知外部权限；销档对象：编号空页 Q-07；验证未完成。』<br>"+
+        "洛恩说：『它明明知道哪个档案被删除，却不知道是谁下的命令。』<br>"+
+        "系统提示：【已记录指令签名。上级权限通道尚未关闭。】<br>"+
+        "（获得唯一证据【失名原令拓本】，回学院找校长结案。）",
+        {flags:["lost_evidence_recovered"],items:[{item_name:"失名原令拓本",count:1}]},
+        f=>f.lost_boss_defeated&&!f.lost_evidence_recovered);
+    dialogues["清除设施调查"]=new Dialogue({name:"清除设施·主控台",is_unlocked:false,
+        textlines:{"机械回执":facilityA,"核心授权":facilityB,"原令拓本":recover}});
+    // 同区两类材料各可重复交付，不消耗饰品或唯一剧情物品。
+    for(const [id,mat,count,points] of [["驿路","驿路旧纸",24,1000],
+            ["书库","失名墨页",20,1450],["设施","回收印砂",18,1900]]){
+        dialogues["任务阁学姐"].textlines[`失名委托-${id}`]=new Textline({
+            name:`【常驻委托】${mat}×${count} → ${points}贡献点`,is_unlocked:false,
+            text:"",unlocks:{spec:`repeat_turnin:${points}:${mat}=${count}`}});
     }
 })();
 

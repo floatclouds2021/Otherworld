@@ -1385,7 +1385,7 @@
                         </div>
                         <div class = "grid_container">
                             <div class = "equipment_slot_div" id = "realm_slot"> 领域 </div>
-                            <div class = "equipment_slot_div" id = "law_slot"> 法则 </div>
+                            <div class = "equipment_slot_div" id = "law_slot" data-equip-slot="artifact"> 宝物 </div>
                         </div>
                         <div class = "grid_container">
                             <div class = "equipment_slot_div" id = "props_slot"> 道具 </div>
@@ -1859,7 +1859,7 @@
 
             function prepareGame() { //called on body loaded
                 //版本号
-                document.getElementById("changelog_button").children[0].innerHTML = "V0.17F";
+                document.getElementById("changelog_button").children[0].innerHTML = "V0.18";
 
                 let tooltip_move_ticks = 60;
                 let tooltip_wait = 0;
@@ -1904,7 +1904,8 @@
                     }
                 }
 
-                const item_tooltip_margin = Number(getComputedStyle(document.querySelector('.item_tooltip'))["margin-left"].replace("px",""));
+                const sample_tooltip = document.querySelector('.item_tooltip');
+                const item_tooltip_margin = sample_tooltip ? (parseFloat(getComputedStyle(sample_tooltip).marginLeft) || 0) : 0;
                 //margin-left of tooltip elements
 
                 ///////////////
@@ -2056,10 +2057,10 @@
 
                 //unequip item
                 equipment_div.onclick = function(event) {
-                    let clicked_element = event.target;
-                    if(clicked_element.classList.contains("equipment_slot_div") && !clicked_element.classList.contains("equipment_slot_empty"))
+                    let clicked_element = event.target.closest(".equipment_slot_div");
+                    if(clicked_element && !event.target.closest(".item_tooltip") && !clicked_element.classList.contains("equipment_slot_empty"))
                     {
-                        unequip_item(clicked_element.id.replace("_slot", ""));
+                        unequip_item(clicked_element.dataset.equipSlot || clicked_element.id.replace("_slot", ""));
 
                         clicked_element.children[0].style.left = event.pageX + "px";
                         clicked_element.children[0].style.top = event.pageY + "px";

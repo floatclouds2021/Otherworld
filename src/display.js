@@ -133,7 +133,7 @@ const character_attack_bar_cnt = document.getElementById("character_attack_bar_c
 const equipment_slots_divs = {head: document.getElementById("head_slot"), torso: document.getElementById("torso_slot"),
                                 legs: document.getElementById("legs_slot"), feet: document.getElementById("feet_slot"),
                               weapon: document.getElementById("weapon_slot"), method: document.getElementById("method_slot"),
-                              realm: document.getElementById("realm_slot"), law: document.getElementById("law_slot"),
+                              realm: document.getElementById("realm_slot"), artifact: document.getElementById("law_slot"),
                               props: document.getElementById("props_slot"), special: document.getElementById("special_slot"),
 
 
@@ -311,7 +311,7 @@ function create_item_tooltip_content({item, options={}}) {
         if(options?.quality && options.quality[0]) {
             quality = options.quality[0];
         }
-        if(item.equip_slot != "props" && item.equip_slot != "method" && item.equip_slot != "special" && item.equip_slot != "realm")//disable quality
+        if(item.equip_slot != "props" && item.equip_slot != "method" && item.equip_slot != "special" && item.equip_slot != "realm" && item.equip_slot != "artifact")//固定属性道具不显示品质
         {
             if(!options.skip_quality && options?.quality?.length == 2) {
                 item_tooltip += `<br><br><b>品质: <span class="${rarity_colors[item.getRarity(options.quality[0])]}"> ${options.quality[0]}% </span> - <span class="${rarity_colors[item.getRarity(options.quality[1])]}"> ${options.quality[1]}% </span></b>`;
@@ -334,7 +334,7 @@ function create_item_tooltip_content({item, options={}}) {
             });
         }
 
-		let EquipSlotMap = {"sword":"剑","dagger":"匕首","head":"头部","moonwheel":"月轮","torso":"躯干","legs":"腿部","feet":"脚部","pickaxe":"镐子","axe":"斧子","sickle":"镰刀","props":"道具","method":"秘法","special":"特殊","realm":"领域","bow":"弓"}
+		let EquipSlotMap = {"sword":"剑","dagger":"匕首","head":"头部","moonwheel":"月轮","torso":"躯干","legs":"腿部","feet":"脚部","pickaxe":"镐子","axe":"斧子","sickle":"镰刀","props":"道具","method":"秘法","special":"特殊","realm":"领域","artifact":"宝物","bow":"弓"}
 		let WeaponTypeMap = {"sword":"剑","moonwheel":"月轮","bent":"弓","hammer":"战锤"};
         if(item.equip_slot === "weapon") {
             item_tooltip += `<br>类型: <b>${EquipSlotMap[item.weapon_type]}</b>`;
@@ -1262,7 +1262,7 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
     if("quality" in target_item) {
         item_control_div.dataset.item_quality = target_item.quality;
     }
-    let EquipSlotMap = {"sword":"剑","head":"头部","moonwheel":"月轮","torso":"躯干","legs":"腿部","feet":"脚部","weapon":"武器","props":"道具","method":"秘法","special":"特殊","realm":"领域"};
+    let EquipSlotMap = {"sword":"剑","head":"头部","moonwheel":"月轮","torso":"躯干","legs":"腿部","feet":"脚部","weapon":"武器","props":"道具","method":"秘法","special":"特殊","realm":"领域","artifact":"宝物"};
     if(target_item.tags?.equippable) {
         if(target_item.tags.tool) {
             item_name_div.innerHTML = `<span class = "item_slot" >[tool]</span> <span>${target_item.getName()}</span>`;
@@ -1415,7 +1415,7 @@ function update_displayed_equipment() {
         if(character.equipment[key] == null) { //no item in slot
             eq_tooltip = document.createElement("span");
             eq_tooltip.classList.add("item_tooltip");
-            let mapp={"head":"头部","torso":"躯干","legs":"腿部","feet":"脚部","weapon":"武器","method":"秘法","realm":"领域","law":"法则","props":"道具","special":"特殊","sickle":"镰刀","pickaxe":"镐子","axe":"斧子","method":"秘法"};
+            let mapp={"head":"头部","torso":"躯干","legs":"腿部","feet":"脚部","weapon":"武器","method":"秘法","realm":"领域","artifact":"宝物","props":"道具","special":"特殊","sickle":"镰刀","pickaxe":"镐子","axe":"斧子","method":"秘法"};
             equipment_slots_divs[key].innerHTML = `${mapp[key]} 槽位`;
             equipment_slots_divs[key].classList.add("equipment_slot_empty");
             eq_tooltip.innerHTML = `你的 ${mapp[key]} 槽位`;
@@ -1491,6 +1491,28 @@ function update_archive_badge(enemy,enemy_div) {
     badge.title="【权限重归档】Ⅰ 高于70%：记录核存活时承伤-20%；Ⅱ 35%-70%：根据高攻速、暴击或回血流派纠错，击碎核心可解除；Ⅲ 35%以下：防御下降，攻击提高48%，可能施加重伤。每4次自身行动尝试重建记录核，最多3枚，场上人数至多3个。";
 }
 
+
+// 99·失名裁定：实际可见的超载状态。只处理纸面档案，绝不对角色造成失忆。
+function update_lostname_badge(enemy,enemy_div){
+    if(!enemy_div) return;
+    let badge=enemy_div.querySelector(".ow-lostname-badge");
+    if(!enemy?.is_alive || !enemy?.spec?.includes(99)){
+        if(badge)badge.remove();
+        return;
+    }
+    const hp=enemy.stats.health/Math.max(1,enemy.stats.max_health);
+    const phase=hp>0.65?1:hp>0.30?2:3;
+    const stacks=Math.min(5,Math.max(0,enemy.lostname_state?.stacks||0));
+    if(!badge){
+        badge=document.createElement("div");badge.className="ow-lostname-badge";
+        badge.style.cssText="margin:3px 2px;padding:3px 5px;border:1px solid #c08e7a;border-radius:4px;background:#352a2c;color:#ffe3d2;font-size:12px;line-height:1.4;text-align:center;";
+        enemy_div.appendChild(badge);
+    }
+    const name=["","📜 审查","🔥 超频","⚠ 崩解"][phase];
+    badge.textContent=`${name} · 🔥超载${stacks}/5 · 易伤+${stacks*8}%`;
+    badge.title="【失名裁定】Ⅱ：每4次自身行动自损最大生命3.5%、增加8%受到伤害；Ⅲ：每3次自损2.5%、攻击提高45%；最多5层易伤40%。不会因自损死亡。";
+}
+
 /**
  * sets visibility of divs for enemies (based on how many there are in current combat),
  * and enemies' AP / EP
@@ -1542,6 +1564,7 @@ function update_displayed_enemies() {
             enemies_div.children[i].children[0].children[1].children[4].innerHTML = `闪避:${(EVA!=100)?(EVA+'%'):'MAX'}`;
             update_star_gate_badge(current_enemies[i], enemies_div.children[i].children[0]);
             update_archive_badge(current_enemies[i], enemies_div.children[i].children[0]);
+            update_lostname_badge(current_enemies[i], enemies_div.children[i].children[0]);
         } else {
             enemies_div.children[i].children[0].style.display = "none"; //just hide it
         }     
@@ -1559,6 +1582,7 @@ function update_displayed_health_of_enemies() {
             enemies_div.children[i].children[0].style.filter = "brightness(30%)";
             update_star_gate_badge(null, enemies_div.children[i].children[0]);
             update_archive_badge(null, enemies_div.children[i].children[0]);
+            update_lostname_badge(null, enemies_div.children[i].children[0]);
             update_displayed_enemies();
             enemies_div.children[i].children[0].children[2].children[0].children[0].style.width = 
             "0%";
@@ -1573,6 +1597,7 @@ function update_displayed_health_of_enemies() {
             enemies_div.children[i].children[0].children[2].children[1].innerText = `${format_number(current_enemies[i].stats.health)}/${format_number(current_enemies[i].stats.max_health)} hp`;
             update_star_gate_badge(current_enemies[i], enemies_div.children[i].children[0]);
             update_archive_badge(current_enemies[i], enemies_div.children[i].children[0]);
+            update_lostname_badge(current_enemies[i], enemies_div.children[i].children[0]);
     }
 }
 
@@ -4156,6 +4181,7 @@ spec_stat[95] = [95, "适应·星核耗散", "#e8b66a", "古代守门者的三�
 spec_stat[96] = [96, "镜返", "#90c6df", "折返强光，令对手暴击的最终伤害减少18%。只克制暴击，不反弹致命伤害。"];
 spec_stat[97] = [97, "节拍反制", "#aed9a0", "针对连击节奏的护阵：对攻速超过1.4的角色，受到的攻击伤害小幅减少6%～14%；低攻速不受影响。"];
 spec_stat[98] = [98, "权限重归档", "#e6ce89", "零号归档者的独有三阶段特技。<br>Ⅰ·记录（70%以上）：记录核心有效时承伤-20%。<br>Ⅱ·纠错（35%～70%）：按角色攻速、暴击率、恢复率选择主要纠错模式；核心被击碎后停止对应减伤。<br>Ⅲ·权限崩解（35%以下）：放弃核心，防御×0.68、攻击×1.48，并有22%几率附加重伤。<br>每4次自身行动尝试重建一枚记录核心，最多3枚（初始自带一枚）；同时存活敌人至多3只。可在战斗卡片查看阶段和核心状态。"];
+spec_stat[99] = [99, "失名裁定·超频执行", "#e9ae90", "阶段Ⅰ（生命高于65%）：审查护持，承伤-8%。<br>阶段Ⅱ（30%～65%）：每4次行动自损3.5%最大生命，并叠加1层易伤，每层受伤+8%。<br>阶段Ⅲ（30%以下）：攻击力+45%；每3次行动自损2.5%，继续叠加易伤，上限5层40%。<br>自损不会直接致死或跳过击杀奖励。"];
 
 
 //超过25倍倍率的攻击暂时视为必中！
@@ -4454,7 +4480,9 @@ function clear_bestiary() {
 const northern_bestiary_enemies = new Set([
     "魔化硬角犀牛", "魔犀牛王", "腐化水蜥", "失控采矿傀儡", "蚀脉矿卫",
     "邪教巡守", "血纹傀儡", "污染实验体", "血纹术师·维萨尔", "影行密使",
-    "观星残兵", "破损测星偶", "镜面窥者", "回廊巡阵偶", "折光术傀", "门庭执钥者", "无光门守护者·星阙"
+    "观星残兵", "破损测星偶", "镜面窥者", "回廊巡阵偶", "折光术傀", "门庭执钥者", "无光门守护者·星阙",
+    "回声巡卫","逆光校准偶","失名抄录体","封存执笔机","镜检守卫","归档执钥官","权限归档者·零号",
+    "驿站封简兵","断封押签偶","失名书页偶","封卷刻印卫","回收转录机","清除执令偶","封名执行官·墨衡"
 ]);
 
 function add_bestiary_zones(enemy_name)

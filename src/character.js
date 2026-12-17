@@ -947,6 +947,7 @@ character.take_damage = function (enemy_spec = [0],{damage_value, can_faint = tr
                         "魔力抵消器·壹": { armor: 0.25, final: 0.05 },
                         "魔力抵消器·贰": { armor: 0.30, final: 0.08 },
                         "魔力抵消器·叁": { armor: 0.35, final: 0.11 },
+                        "魔力抵消器·肆": { armor: 0.40, final: 0.14 },
                 };
                 if(ma_off && ma_off.name && MA_OFF_TABLE[ma_off.name]){
                         const cfg = MA_OFF_TABLE[ma_off.name];

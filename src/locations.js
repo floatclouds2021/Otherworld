@@ -7523,6 +7523,63 @@ locations["空间锚点"].connected_locations.push({location: locations["魔犀�
     }
 })();
 
+
+// 北境篇《失名回执》：两张循序图 + 一张汇总材料的混编战斗图/区域。
+;(function(){
+    const hub=(name,description,parent,talk)=>{
+        const loc=new Location({name,description,is_unlocked:false,bgm:3,
+            dialogues:[talk,"旅途手记"],connected_locations:[
+                {location:locations[parent],custom_text:`返回【${parent}】`},
+                {location:locations["空间锚点"],custom_text:"查看空间锚点大地图"}]});
+        locations[name]=loc;
+        locations[parent].connected_locations.push({location:loc,custom_text:`沿线索前往【${name}】`});
+    };
+    const area=(name,parent,description,count,groups,rank,first,replay,flag,mixed=false)=>{
+        const zone=new Combat_zone({name,description,is_unlocked:false,bgm:3,rank,
+            enemy_count:count,enemy_groups_list:groups,enemy_group_size:[1,mixed?5:3],
+            parent_location:locations[parent],first_reward:{xp:first},
+            repeatable_reward:{xp:replay,flags:[flag]}});
+        locations[name]=zone;
+        locations[parent].connected_locations.push({location:zone,custom_text:`${mixed?"材料混战":"清理"}【${name.split(" - ")[1]}】`});
+    };
+    hub("失名驿路","一条自古代档案廊延伸的旧驿路，残破的路标与卷宗散落在废弃轨道旁。","内侧核验庭","失名驿路调查");
+    area("失名驿路 - 荒废驿站","失名驿路","封简守卫会发动先攻，掉落【驿路旧纸】。",4,
+        [["驿站封简兵"],["驿站封简兵","驿站封简兵"]],8040,1150000,230000,"lost_road_front_cleared");
+    area("失名驿路 - 断封运输道","失名驿路","押签偶拥有硬甲与衰弱特技，掉落【锁扣铜片】。",5,
+        [["断封押签偶"],["断封押签偶","驿站封简兵"],["断封押签偶","驿站封简兵","驿站封简兵"]],8130,1390000,270000,"lost_road_second_cleared");
+    area("失名驿路 - 驿路混合巡检","失名驿路","区域材料混合图：两类驿路守卫同场，每波2～4只；可同时获得驿路旧纸与锁扣铜片。",8,
+        [["驿站封简兵","断封押签偶"],["断封押签偶","驿站封简兵","驿站封简兵"],
+         ["断封押签偶","断封押签偶","驿站封简兵","驿站封简兵"]],8180,1650000,380000,"lost_road_mix_cleared",true);
+    hub("封名书库","失名卷宗的封存所。层层书架之间，自动刻印机关仍在运转。","失名驿路","封名书库调查");
+    area("封名书库 - 落灰书架","封名书库","失名书页偶以回风发动两段攻击；可获得【失名墨页】。",5,
+        [["失名书页偶"],["失名书页偶","驿站封简兵"],["失名书页偶","失名书页偶"]],8260,1580000,330000,"lost_book_front_cleared");
+    area("封名书库 - 封卷印厅","封名书库","封卷刻印卫可施加重伤；掉落【封卷印芯】。",6,
+        [["封卷刻印卫"],["封卷刻印卫","失名书页偶"],["封卷刻印卫","失名书页偶","失名书页偶"]],8350,1790000,390000,"lost_book_second_cleared");
+    area("封名书库 - 书库混合守卫","封名书库","本区混合刷取失名墨页与封卷印芯，每波2～4只怪，适合群攻姿态。",9,
+        [["失名书页偶","封卷刻印卫"],["失名书页偶","失名书页偶","封卷刻印卫"],
+         ["失名书页偶","封卷刻印卫","封卷刻印卫","失名书页偶"]],8390,2100000,470000,"lost_book_mix_cleared",true);
+    hub("清除设施","失名档案最终被送往的自动化销档工厂，仍有外部命令在更新删除列表。","封名书库","清除设施调查");
+    area("清除设施 - 回收通道","清除设施","回收转录机以魔攻攻击，掉落【回收印砂】。",6,
+        [["回收转录机"],["回收转录机","失名书页偶"],["回收转录机","回收转录机","封卷刻印卫"]],8460,2050000,450000,"lost_facility_front_cleared");
+    area("清除设施 - 核心禁区","清除设施","清除执令偶使用镜返与周期冲锋，掉落【执令残片】。",7,
+        [["清除执令偶"],["清除执令偶","回收转录机"],["清除执令偶","回收转录机","封卷刻印卫"]],8570,2300000,510000,"lost_facility_second_cleared");
+    area("清除设施 - 全域归档混战","清除设施","本区两种材料可同时刷取；3～5怪同波，后段适合装备成型后的群攻挑战。",10,
+        [["回收转录机","清除执令偶","回收转录机"],
+         ["回收转录机","清除执令偶","清除执令偶","回收转录机"],
+         ["清除执令偶","清除执令偶","回收转录机","回收转录机","封卷刻印卫"]],8640,2950000,650000,"lost_facility_mix_cleared",true);
+    const boss=new Challenge_zone({name:"失名回执 - 封名执行官",is_unlocked:false,
+        description:"99号特技【失名裁定】：超负荷处理卷宗时自损生命并叠加易伤，越往后输出越高但更容易击败。",
+        enemy_count:1,enemy_groups_list:[["封名执行官·墨衡"]],parent_location:locations["清除设施"],
+        first_reward:{xp:3650000},repeatable_reward:{flags:["lost_boss_defeated"],
+            textlines:[{dialogue:"清除设施调查",lines:["原令拓本"]}]}});
+    boss.rank=8790;locations[boss.name]=boss;
+    locations["清除设施"].connected_locations.push({location:boss,custom_text:"挑战【封名执行官·墨衡】"});
+    for(const [where,talk] of [["战斗学院","失名回执·学院"],
+        ["丹盟","失名回执·丹盟"],["主城","失名回执·精灵商会"]]){
+        if(locations[where]&&!locations[where].dialogues.includes(talk)) locations[where].dialogues.push(talk);
+    }
+})();
+
 // v0.14.4 地图整理：弃用原型遗留章节及其战斗子图。
 // 不能仅在空间锚点隐藏，否则旧存档仍能通过连接入口或传送保留这些地点。
 const RETIRED_LOCATION_ROOTS = new Set([

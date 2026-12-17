@@ -21,6 +21,9 @@ const ANCHOR_NODES = [
     ["古代观星台",1300,690,"story"],["失落回廊",1500,745,"mystery"],
     ["沉星接驳道",1195,845,"mystery"],["封存档案廊",1375,910,"mystery"],
     ["内侧核验庭",1535,870,"danger"],
+    ["失名驿路",1140,1030,"mystery"],
+    ["封名书库",1350,1115,"mystery"],
+    ["清除设施",1535,1200,"danger"],
 ];
 const LINKS = [
     ["未知平原","乡村小镇"],["乡村小镇","主城"],["乡村小镇","城外墓园"],
@@ -39,6 +42,9 @@ const LINKS = [
     ["归途旧驿道","古代观星台"],["古代观星台","失落回廊"],
     ["失落回廊","沉星接驳道"],["沉星接驳道","封存档案廊"],
     ["封存档案廊","内侧核验庭"],
+    ["内侧核验庭","失名驿路"],
+    ["失名驿路","封名书库"],
+    ["封名书库","清除设施"],
 ];
 const COLORS = {
     system:"#ac91e5",field:"#9fd879",town:"#d7d091",city:"#f3d789",
@@ -109,7 +115,7 @@ function openAnchorMap({locations, travel}) {
     const closer=document.createElement("button");closer.type="button";closer.className="ow-anchor-close";closer.textContent="✕ 关闭";closer.addEventListener("click",closeAnchorMap);
     head.append(headText,closer);
     const body=document.createElement("div");body.className="ow-anchor-body";
-    const svg=element("svg",{viewBox:"0 0 1640 1000",class:"ow-anchor-chart",role:"img","aria-label":"异界传送地点分布图"});
+    const svg=element("svg",{viewBox:"0 0 1640 1290",class:"ow-anchor-chart",role:"img","aria-label":"异界传送地点分布图"});
     svg.append(element("text",{x:345,y:88,class:"ow-anchor-region"},"人族诸城"));
     svg.append(element("text",{x:1200,y:88,class:"ow-anchor-region"},"北境迷雾"));
     const nodeIndex=new Map(ANCHOR_NODES.map(([name,x,y,type])=>[name,{name,x,y,type}]));

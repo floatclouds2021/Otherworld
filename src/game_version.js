@@ -1,6 +1,6 @@
 "use strict";
 
-const game_version = "v0.15.1";
+const game_version = "v0.17.1";
 
 function get_game_version() {
     return game_version;

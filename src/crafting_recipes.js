@@ -2487,6 +2487,33 @@ const recipes = {
     }
 })();
 
+
+// 失名回执：区域材料直接制作可装备饰品，魔力抵消器升级由周远航处理。
+;(function(){
+    smelting_recipes.items["熔炼封名合金"]=new ItemRecipe({
+        name:"熔炼封名合金",recipe_type:"material",recipe_skill:"Smelting",
+        materials:[{material_id:"锁扣铜片",count:4},{material_id:"封卷印芯",count:3},
+            {material_id:"回收印砂",count:2},{material_id:"执令残片",count:3}],
+        result:{result_id:"封名合金",count:1},recipe_level:[1,16],success_chance:[1,1]
+    });
+    for(const [slot,count,result_id] of [
+        ["剑刃",3,"封名剑刃"],["匕首刃",3,"封名匕锋"],["短柄",2,"封名短柄"],
+        ["弓身",3,"封名弓身"],["弓弦",2,"封名弓弦"]
+    ]){
+        forging_recipes.components[slot].materials.push({material_id:"封名合金",count,result_id});
+    }
+    const plans=[
+        ["断封索引章",[{material_id:"驿路旧纸",count:6},{material_id:"锁扣铜片",count:4},{material_id:"残轨铁屑",count:3}]],
+        ["封名留存印",[{material_id:"失名墨页",count:6},{material_id:"封卷印芯",count:4},{material_id:"封存墨晶",count:3}]],
+    ];
+    for(const [id,materials] of plans){
+        crafting_recipes.items2[id]=new ItemRecipe({
+            name:id,recipe_type:"equipment",recipe_skill:"Crafting",materials,
+            result:{result_id:id,count:1},recipe_level:[1,16],success_chance:[1,1]
+        });
+    }
+})();
+
 export {recipes, get_recipe_xp_value}
 
 // 北境矿脉：矿石熔炼与净化

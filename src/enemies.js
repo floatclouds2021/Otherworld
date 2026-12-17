@@ -10483,4 +10483,39 @@ C3 862'6757'1272          /1395'8386'2445         exp
     });
 })();
 
+
+// 失名回执：六种可刷材料。失名仅指纸质/晶石记录的删改，不是精神控制。
+;(function(){
+    const realm="<span class=realm_basic><b>纳气境九层</b></span>";
+    const add=(name,rank,xp_value,stats,loot,spec,description,spec_value={})=>{
+        enemy_templates[name]=new Enemy({name,rank,xp_value,stats,loot_list:loot,spec,spec_value,
+            description,realm,size:"medium",tags:["unanimate"],image:"image/enemy/E9997(2).png"});
+    };
+    add("驿站封简兵",8060,280000,{health:4800000,attack:620000,agility:188000,attack_speed:1.08,defense:39500},
+        [{item_name:"驿路旧纸",chance:0.92},{item_name:"锁扣铜片",chance:0.18}],[2],
+        "古驿站自动守卫，警戒时会率先发动一次攻击。");
+    add("断封押签偶",8140,320000,{health:5900000,attack:725000,agility:198000,attack_speed:0.92,defense:53500},
+        [{item_name:"锁扣铜片",chance:0.96},{item_name:"驿路旧纸",chance:0.28}],[91,8],
+        "旧驿押签机偶，装甲坚硬，刻印干扰会削弱对手的攻防效力。",{8:8});
+    add("失名书页偶",8260,355000,{health:5700000,attack:470000,agility:215000,attack_speed:1.05,defense:39500},
+        [{item_name:"失名墨页",chance:0.92},{item_name:"封卷印芯",chance:0.16}],[10],
+        "书页偶的双臂交错挥动，每轮发动一轻一重两段攻击。");
+    add("封卷刻印卫",8340,390000,{health:6500000,attack:840000,agility:219000,attack_speed:0.96,defense:56500},
+        [{item_name:"封卷印芯",chance:0.95},{item_name:"失名墨页",chance:0.30}],[75],
+        "封存印芯的档案守卫，命中后可能施加可净化的重伤。");
+    add("回收转录机",8480,415000,{health:6400000,attack:700000,agility:231000,attack_speed:1.08,defense:48500},
+        [{item_name:"回收印砂",chance:0.94},{item_name:"执令残片",chance:0.12}],[0],
+        "回收卷宗的转录机偶，能将储存的灵力转化为无视普通护甲的魔攻。");
+    add("清除执令偶",8580,455000,{health:7100000,attack:900000,agility:240000,attack_speed:0.99,defense:60000},
+        [{item_name:"执令残片",chance:0.96},{item_name:"回收印砂",chance:0.35}],[96,90],
+        "执行机关以镜返削弱暴击，并周期性发动冲锋。");
+    enemy_templates["封名执行官·墨衡"]=new Enemy({
+        name:"封名执行官·墨衡",rank:8790,xp_value:3400000,
+        image:"image/boss/B9997.png",realm,size:"large",tags:["unanimate"],spec:[99],
+        description:"【99·失名裁定】三阶段：65%以上审查；65%~30%每4行动超载，自损3.5%最大生命并增加易伤；30%以下每3行动自损2.5%，强攻但更易受伤。自损永远不会直接致死。",
+        stats:{health:19000000,attack:1210000,agility:237000,attack_speed:1.06,defense:57000},
+        loot_list:[{item_name:"执令残片",chance:2},{item_name:"回收印砂",chance:2}]
+    });
+})();
+
 export {Enemy, enemy_templates, enemy_killcount};

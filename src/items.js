@@ -8902,6 +8902,61 @@ item_templates["无落款密函"].no_sell = true;
     item_templates["零号档案残页"].no_sell=true;
 })();
 
+
+// v0.16.x 失名回执：仅处理实物档案的注销，不修改人的记忆。
+;(function(){
+    const materialList=[
+        ["驿路旧纸","古驿站遗留的旧式封信纸，仍能看到压印的线路。"],
+        ["锁扣铜片","押送卷宗的铜扣，用于重新校准防篡改机关。"],
+        ["失名墨页","姓名栏已被刮除的档纸，仍残留古代封卷印纹。"],
+        ["封卷印芯","负责封卷的古代印章核心，能分析书库的删改操作。"],
+        ["回收印砂","记录回收装置中的残余细砂，可用于改良魔力屏障。"],
+        ["执令残片","自动化清除机构的指令碎片，不包含完整权限。"],
+    ];
+    for(const [id,description] of materialList) item_templates[id]=new OtherItem({
+        id,name:id,description,value:3200,image:"image/item/ancient_shard.png"
+    });
+    item_templates["封名合金"]=new OtherItem({
+        id:"封名合金",name:"封名合金",value:40000,image:"image/item/alloy_fragment.png",
+        description:"以驿路铜扣、封卷印芯和清除设施的残片熔炼而成的合金，可锻造封名武器部件。"
+    });
+    const weaponParts=[
+        ["封名剑刃","long blade",4800,9e6,{crit_rate:{flat:0.05},attack_speed:{multiplier:1.08}}],
+        ["封名匕锋","short blade",4300,8.5e6,{agility:{flat:1500},crit_rate:{flat:0.07},crit_multiplier:{flat:0.24},attack_speed:{multiplier:1.14}}],
+        ["封名弓身","bent body",5700,10e6,{agility:{flat:2000},crit_rate:{flat:0.02},attack_speed:{multiplier:1.12}}],
+        ["封名短柄","short handle",300,4.5e6,{crit_multiplier:{flat:0.10},attack_speed:{multiplier:1.05}}],
+        ["封名弓弦","bowstring",250,4.5e6,{agility:{flat:1000},attack_speed:{multiplier:1.07}}]
+    ];
+    for(const [id,component_type,attack_value,value,stats] of weaponParts){
+        item_templates[id]=new WeaponComponent({
+            id,name:id,component_type,component_tier:5,name_prefix:"封名",attack_value,value,stats,
+            description:"以封名合金锻造的武器部件。"
+        });
+    }
+    item_templates["断封索引章"]=new Props({
+        id:"断封索引章",name:"断封索引章",value:8500000,
+        description:"旧驿路用于校准守卫目标的索引章，能增强攻击与敏捷。装备于道具槽。",
+        image:"image/item/gem_ingot.png",stats:{attack_power:{flat:9000},agility:{flat:5500},crit_rate:{flat:0.01}}
+    });
+    item_templates["封名留存印"]=new Artifact({
+        id:"封名留存印",name:"封名留存印",value:12000000,
+        description:"由封卷印芯与古老墨晶制成的护身印记，能稳固护体灵力。装备于宝物槽。",
+        image:"image/item/ancient_shard.png",stats:{defense:{flat:7200},max_health:{flat:450000},agility:{flat:5500}}
+    });
+    item_templates["魔力抵消器·肆"]=new Special({
+        id:"魔力抵消器·肆",name:"魔力抵消器·肆",value:120000000,
+        description:"经失名设施的记录过滤器改造。魔攻按护甲40%抵消，并使余下魔攻伤害再降低14%。升级需去炼器楼找周远航。",
+        image:"image/item/gem_ingot.png",
+        stats:{attack_power:{multiplier:1.05},defense:{multiplier:1.05},agility:{multiplier:1.05},max_health:{multiplier:1.05}}
+    });
+    item_templates["魔力抵消器·肆"].no_sell=true;
+    item_templates["失名原令拓本"]=new OtherItem({
+        id:"失名原令拓本",name:"失名原令拓本",value:1,image:"image/item/ancient_shard.png",
+        description:"从墨衡主控台取得的唯一指令拓本，保存着上级权限的签名。"
+    });
+    item_templates["失名原令拓本"].no_sell=true;
+})();
+
 export {
     item_templates, 
     Item, OtherItem, UsableItem, 

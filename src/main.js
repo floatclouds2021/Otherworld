@@ -557,6 +557,7 @@ function enemyIncomingDamage(target, rawDamage) {
     if(target.spec.includes(91)) dmg *= 0.9;                                  // 硬甲（冲锋类敌人）
     if(target.spec.includes(94) && target.stats.health > target.stats.max_health * 0.7) dmg *= 0.75; // 血纹护体
     dmg *= archiveDefenseMul(target,false); // 零号记录护盾；影步/溅射等亦不可绕过核心
+    dmg *= lostnameDamageMultiplier(target); // 墨衡过载易伤也覆盖影步/溅射等辅助路径
     if(target.spec.includes(37)) dmg *= Math.max(1 - target.stats.health / character.stats.full.health, 0); // 散华
     if(target.spec.includes(68)) dmg *= Math.max(1 - 0.1 * target.stats.health / character.stats.full.health, 0); // 散华·改
     if(target.spec.includes(72)) {                                            // 守护
@@ -710,6 +711,46 @@ function archiveBossTurn(boss,round) {
     log_message(`【记录重建】零号重建了第${state.cores}/3枚记录核心。打碎它以解除校正减伤！`,"enemy_enhanced");
     update_displayed_enemies();update_displayed_health_of_enemies();
     do_enemy_attack_loop(id,0,1,true);
+}
+
+
+/** 99·失名裁定：自身过载耗血、敌方易伤。档案抹除不影响主角记忆或本名。 */
+function lostnameDamageMultiplier(target){
+    if(!target?.spec?.includes(99)) return 1;
+    if(target.stats.health / Math.max(1,target.stats.max_health) > 0.65) return 0.92;
+    return 1 + 0.08 * Math.min(5,target.lostname_state?.stacks || 0);
+}
+function updateLostnameBossPhase(boss){
+    if(!boss?.stats || !boss?.spec?.includes(99) || !boss.is_alive) return;
+    if(!boss.lostname_state) boss.lostname_state={
+        phase:0,stacks:0,lastPulse:0,base_attack:boss.stats.attack
+    };
+    const state=boss.lostname_state;
+    const ratio=boss.stats.health/Math.max(1,boss.stats.max_health);
+    const phase=ratio>0.65?1:ratio>0.30?2:3;
+    boss.stats.attack=Math.round(state.base_attack*(phase===3?1.45:phase===2?1.12:1));
+    if(state.phase!==phase){
+        state.phase=phase;
+        log_message(`【失名裁定】墨衡进入${["","Ⅰ·档案审查","Ⅱ·超频删档","Ⅲ·过载崩解"][phase]}。`,'enemy_enhanced');
+        if(current_enemies?.includes(boss))update_displayed_enemies();
+    }
+}
+function lostnameBossTurn(boss,round){
+    if(!boss?.is_alive || !boss?.spec?.includes(99) || !Number.isInteger(round)||round<=0) return;
+    updateLostnameBossPhase(boss);
+    const state=boss.lostname_state;
+    if(state.phase===1) return;
+    const period=state.phase===3?3:4;
+    if(round%period!==0 || state.lastPulse===round) return;
+    state.lastPulse=round;
+    const lost=Math.ceil(boss.stats.max_health*(state.phase===3?0.025:0.035));
+    const actuallyLost=Math.max(0, Math.min(lost,boss.stats.health-1));
+    // 绝不让脚本自损直接判定Boss死亡，以免跳过正常击杀奖励。
+    boss.stats.health=Math.max(1,boss.stats.health-actuallyLost);
+    state.stacks=Math.min(5,state.stacks+1);
+    updateLostnameBossPhase(boss);
+    log_message(`【超载执行】墨衡自损${format_number(actuallyLost)}生命；过载裂纹${state.stacks}/5层（受到伤害+${state.stacks*8}%）。`,'enemy_enhanced');
+    update_displayed_health_of_enemies();
 }
 
 /** ★ v0.10 时封：当前应处的层数（战斗中每10秒一层，最多4层） */
@@ -948,6 +989,7 @@ console.log(`[change_location] 尝试进入 "${location_name}", is_finished=${lo
     if(["战斗学院", "丹盟", "主城", "归途旧驿道"].includes(location_name)) repair_return_shadow_unlocks();
     if(["战斗学院","归途旧驿道","古代观星台","失落回廊"].includes(location_name)) repair_observatory_unlocks();
     if(["战斗学院","丹盟","主城","失落回廊","沉星接驳道","封存档案廊","内侧核验庭","任务阁"].includes(location_name)) repair_echo_unlocks();
+    if(["战斗学院","丹盟","主城","任务阁","内侧核验庭","失名驿路","封名书库","清除设施"].includes(location_name)) repair_lostname_unlocks();
     
 	if(location_name !== current_location?.name && location.is_finished && !location.is_arena) {
 		return;
@@ -3008,6 +3050,7 @@ function set_new_combat({enemies} = {}) {
     for(const enemy of current_enemies) {
         updateStarGateAdaptation(enemy);
         updateArchiveBossPhase(enemy);
+        updateLostnameBossPhase(enemy);
     }
     apply_weapon_spawn_traits();   // ★ 新增，放在这里
     let character_attack_cooldown = 1/(character.stats.full.attack_speed);
@@ -4160,7 +4203,58 @@ function quest_hint_main_text(){
         return hint("归档者已败。在【内侧核验庭】收取【访客残页】。");
     if(!global_flags.echo_story_complete)
         return hint("带【零号档案残页】回【战斗学院】完成【无光回声·三方会审】的【残页复核】。");
-    return hint("——【当前版本终点 · 北境篇《无光回声》】——<br>零号档案留下了早于穿越的矛盾登记。六张新战斗图可反复刷取材料与回声护甲部件。");
+    // 失名回执：不揭露其他穿越者；混合图为可选材料图，不影响主线。
+    if(!global_flags.lost_recap_done)
+        return hint("【失名回执】到【战斗学院·无光回声三方会审】阅读原终点改成的【前情提要】。");
+    if(!global_flags.lost_council_started) return hint("在【战斗学院】打开【失名回执·三方会审】，提交零号残页的删改迹象。");
+    if(!global_flags.lost_danmeng_done) return hint("请【丹盟·林大师】检验残页上的封存印纹。");
+    if(!global_flags.lost_elf_done) return hint("前往【主城·精灵商会】找艾莉希尔，复核遗失的驿路发货单。");
+    if(!global_flags.lost_route_authorized) return hint("回【战斗学院】完成三方合议，开放【失名驿路】。");
+    if(!global_flags.lost_road_front_cleared) return hint("进入【失名驿路】清理【荒废驿站】，留意守卫的先攻。");
+    if(!global_flags.lost_road_note_found) return hint("回【失名驿路】调查【驿站封简】，查找押签路线。");
+    if(!global_flags.lost_road_second_cleared) return hint("清理【断封运输道】，收集锁扣铜片。");
+    if(!global_flags.lost_road_manifest_found) return hint("在【失名驿路】调查【封存货运清单】，解锁书库和驿路混合刷图。");
+    if(!global_flags.lost_book_front_cleared) return hint("进入【封名书库】清理【落灰书架】。");
+    if(!global_flags.lost_book_index_read) return hint("回【封名书库】调查【书架封印】，追查卷宗流向。");
+    if(!global_flags.lost_book_second_cleared) return hint("清理【封卷印厅】，获取封卷印芯。");
+    if(!global_flags.lost_book_passage_found) return hint("回【封名书库】调查【书库出入簿】，开启清除设施与书库混合图。");
+    if(!global_flags.lost_facility_front_cleared) return hint("进入【清除设施】清理【回收通道】。");
+    if(!global_flags.lost_facility_switch_read) return hint("回【清除设施】调查【机械回执】，打开核心禁区。");
+    if(!global_flags.lost_facility_second_cleared) return hint("清理【核心禁区】，收集执行指令残片。");
+    if(!global_flags.lost_boss_authorized) return hint("回【清除设施】调查【核心授权】，解锁封名执行官；全域混合图也会开放。");
+    if(!global_flags.lost_boss_defeated) return hint("挑战【封名执行官·墨衡】。其超负荷会自损血量并逐层易伤；第三阶段注意高爆发。");
+    if(!global_flags.lost_evidence_recovered) return hint("墨衡已被击败。回【清除设施】读取【原令拓本】。");
+    if(!global_flags.lost_story_complete) return hint("将【失名原令拓本】带回战斗学院，完成【失名回执·三方会审】归档。");
+    return hint("——【当前版本终点 ·《失名回执》】——<br>找到仍在活动的外部销档命令；三张区域混合图可刷齐本区材料。可在熔炼中制作封名合金，再到锻造·部件制作武器部件。");
+}
+
+
+/** 失名回执旧存档同步。只补已完成剧情阶段对应的入口，不帮玩家跳关。 */
+function repair_lostname_unlocks(){
+    if(!global_flags.echo_story_complete) return;
+    const claim=(flag,places,talks=[])=>{
+        if(!global_flags[flag])return;
+        for(const name of places)if(locations[name])locations[name].is_unlocked=true;
+        for(const name of talks)if(dialogues[name])dialogues[name].is_unlocked=true;
+    };
+    claim("lost_recap_done",[],["失名回执·学院"]);
+    claim("lost_council_started",[],["失名回执·丹盟","失名回执·精灵商会"]);
+    claim("lost_route_authorized",["失名驿路","失名驿路 - 荒废驿站"],["失名驿路调查"]);
+    claim("lost_road_note_found",["失名驿路 - 断封运输道"]);
+    claim("lost_road_manifest_found",["封名书库","封名书库 - 落灰书架","失名驿路 - 驿路混合巡检"],["封名书库调查"]);
+    claim("lost_book_index_read",["封名书库 - 封卷印厅"]);
+    claim("lost_book_passage_found",["清除设施","清除设施 - 回收通道","封名书库 - 书库混合守卫"],["清除设施调查"]);
+    claim("lost_facility_switch_read",["清除设施 - 核心禁区"]);
+    claim("lost_boss_authorized",["清除设施 - 全域归档混战"]);
+    if(global_flags.lost_boss_authorized&&locations["失名回执 - 封名执行官"]&&!locations["失名回执 - 封名执行官"].is_finished)
+        locations["失名回执 - 封名执行官"].is_unlocked=true;
+    if(global_flags.lost_boss_defeated&&locations["失名回执 - 封名执行官"])
+        locations["失名回执 - 封名执行官"].is_finished=true;
+    for(const [flag,id] of [["lost_route_authorized","驿路"],
+            ["lost_road_manifest_found","书库"],["lost_book_passage_found","设施"]]){
+        if(global_flags[flag]&&dialogues["任务阁学姐"]?.textlines[`失名委托-${id}`])
+            dialogues["任务阁学姐"].textlines[`失名委托-${id}`].is_unlocked=true;
+    }
 }
 
 /** v0.15.0 从剧情 flag 修复无光回声入口，不补写未发生的调查/战斗记录。 */
@@ -4394,6 +4488,9 @@ function do_enemy_attack_loop(enemy_id, count, E_round = 1,isnew = false) {//E_r
                 }
                 if(current_enemies && current_enemies[enemy_id]?.is_alive && current_enemies[enemy_id].spec.includes(98)) {
                     archiveBossTurn(current_enemies[enemy_id], E_round);
+                }
+                if(current_enemies?.[enemy_id]?.is_alive && current_enemies[enemy_id].spec.includes(99)) {
+                    lostnameBossTurn(current_enemies[enemy_id], E_round);
                 }
                 if(current_enemies != null) if(current_enemies[enemy_id].spec.includes(90) && E_round % 5 == 0)//冲锋：每5回合一次
                 {
@@ -4932,6 +5029,7 @@ function do_enemy_combat_action(enemy_id,spec_hint,E_atk_mul = 1,E_dmg_mul = 1) 
     {
         E_atk_mul_f *= Math.min(100,attacker.stats.health / character.stats.full.health);
     }//生命限制
+    if(attacker.spec.includes(99)) updateLostnameBossPhase(attacker);
     if(attacker.spec.includes(98)) {
         updateArchiveBossPhase(attacker);
         if(attacker.archive_state?.phase === 2 && attacker.archive_state.mode === "恢复" && hasActiveArchiveCore()) {
@@ -5748,6 +5846,12 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
             damage_dealt *= factor;
             if(factor!==1) Spec_E += `[归档护盾-${Math.round((1-factor)*100)}%]`;
         }
+        if(target.spec.includes(99)) {
+            const factor=lostnameDamageMultiplier(target);
+            damage_dealt *= factor;
+            if(factor>1) Spec_E += `[超载易伤+${Math.round((factor-1)*100)}%]`;
+            else if(factor<1) Spec_E += `[审查护持-${Math.round((1-factor)*100)}%]`;
+        }
         // ★ v0.08 守护：每有一只存活的魔犬，受到的伤害降低20%（最多80%）
         if(target.spec.includes(72)){
             const dogs = current_enemies ? current_enemies.filter(e => e && e.is_alive && e.spec && e.spec.includes(71)).length : 0;
@@ -5770,6 +5874,7 @@ function do_character_combat_action({target, attack_power}, target_num,c_atk_mul
         target.stats.health -= damage_dealt;
         if(target.stats.health > 0 && target.spec.includes(95)) updateStarGateAdaptation(target);
         if(target.stats.health > 0 && target.spec.includes(98)) updateArchiveBossPhase(target);
+        if(target.stats.health > 0 && target.spec.includes(99)) updateLostnameBossPhase(target);
 
         // ★ 只记录死亡状态，不立即处理；等到函数末尾统一处理
         target_is_dead = (target.stats.health <= 0);
@@ -6800,7 +6905,8 @@ function character_equip_item(item_key) {
     }
 }
 function character_unequip_item(item_slot) {
-    unequip_item(item_slot);
+    // 兼容未更新 index.html 的旧法则槽 DOM ID。
+    unequip_item(item_slot === "law" ? "artifact" : item_slot);
     if(current_enemies) {
         reset_combat_loops();
         //set_new_combat({enemies: current_enemies});
@@ -7734,7 +7840,15 @@ function load(save_data) {
                         const item = getItem({components, quality:quality*quality_mult, equip_slot, item_type: "EQUIPPABLE"});
                         equip_item(item);
                     }
-                } else if(save_data.character.equipment[key].equip_slot === "arti'fact" || save_data.character.equipment[key].tags?.tool) {
+                } else if(save_data.character.equipment[key].equip_slot === "artifact" || save_data.character.equipment[key].equip_slot === "arti'fact") {
+                    const saved = save_data.character.equipment[key];
+                    const template = item_templates[saved.id || saved.name];
+                    if(template?.equip_slot === "artifact") {
+                        equip_item(getItem({...template, quality:saved.quality || 100}));
+                    } else {
+                        equip_item(getItem({...saved, equip_slot:"artifact"}));
+                    }
+                } else if(save_data.character.equipment[key].tags?.tool) {
                     equip_item(getItem(save_data.character.equipment[key]));
                 } else { //armor
                     
@@ -8254,6 +8368,7 @@ function load(save_data) {
     repair_train_defense_routes();
     repair_observatory_unlocks();
     repair_echo_unlocks();
+    repair_lostname_unlocks();
     change_location(save_data["current location"]);
 
     //set activity if any saved

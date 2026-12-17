@@ -19,7 +19,7 @@ const ORDER = ["attack", "attack_power", "defense", "block_damage", "attack_spee
     "agility", "dexterity", "intuition", "stamina_efficiency", "luck"];
 const SLOTS = {head: "头部", torso: "躯干", legs: "腿部", feet: "脚部", weapon: "武器",
     "off-hand": "副手", pickaxe: "矿镐", axe: "斧", sickle: "镰刀", method: "秘法",
-    realm: "领域", props: "道具", special: "特殊", law: "法则"};
+    realm: "领域", props: "道具", special: "特殊", artifact: "宝物"};
 const safeNum = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const pretty = x => Math.abs(x) >= 1e7 ? x.toExponential(2) :
     Math.abs(x) >= 1000 ? Math.round(x).toLocaleString("zh-CN") :
